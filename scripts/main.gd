@@ -75,6 +75,8 @@ func _build_ui() -> void:
     content.add_child(center)
     viewport_area = Control.new()
     viewport_area.clip_contents = true
+    viewport_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    viewport_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
     viewport_area.mouse_filter = Control.MOUSE_FILTER_STOP
     viewport_area.gui_input.connect(_handle_canvas_input)
     center.add_child(viewport_area)
@@ -174,4 +176,3 @@ func _handle_canvas_input(event:InputEvent)->void:
                 dragging=false
     elif event is InputEventMouseMotion and dragging:
         cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
-        last_mouse = event.position if last_mouse == Vector2.ZERO else last_mouse
