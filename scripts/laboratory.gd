@@ -39,7 +39,7 @@ func _draw() -> void:
             var tone := Color("393746") if (i+j)%2==0 else Color("343442")
             var pts := PackedVector2Array([p+Vector2(0,-TILE_H*0.5),p+Vector2(TILE_W*0.5,0),p+Vector2(0,TILE_H*0.5),p+Vector2(-TILE_W*0.5,0)])
             draw_colored_polygon(pts,tone)
-            draw_polyline(pts+PackedVector2Array([pts[0]]),Color("615163"),1)
+            draw_polyline(PackedVector2Array([pts[0],pts[1],pts[2],pts[3],pts[0]]),Color("615163"),1)
     _pipe(iso(Vector2i(-3,0))+Vector2(0,-25),iso(Vector2i(0,0))+Vector2(0,-25),Color("a58a68"))
     _pipe(iso(Vector2i(0,0))+Vector2(0,-25),iso(Vector2i(3,-1))+Vector2(0,-25),Color("6c9c8c"))
     var sorted := machines.duplicate()
@@ -63,7 +63,7 @@ func _draw_machine(item:Dictionary)->void:
         "Reactor":
             draw_rect(Rect2(-32,-115,64,90),Color("647979"))
             draw_rect(Rect2(-25,-105,50,72),Color("31744e"))
-            draw_rect(Rect2(-22,-100,44,61),Color("57d98e",0.67+0.12*sin(total_time*2)))
+            draw_rect(Rect2(-22,-100,44,61),Color(0.34,0.85,0.56,0.67+0.12*sin(total_time*2)))
             draw_circle(Vector2(0,-68),16,Color("234e41"))
             draw_circle(Vector2(0,-72),8,Color("e1e3ab"))
             draw_circle(Vector2(1,-72),4,Color("172d2b"))
