@@ -13,6 +13,13 @@ var detail: VBoxContainer
 var title_label: Label
 var info_label: Label
 var chosen := "Reactor"
+var economy = preload("res://scripts/idle_economy.gd").new()
+var essence_label: Label
+var rate_label: Label
+var level_label: Label
+var upgrade_button: Button
+var offline_label: Label
+var ui_elapsed := 0.0
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"The heart of forbidden synthesis.\nM001-A: visual and selection only."},
     {"id":"Extractor", "name":"Essence Extractor", "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Extracts primordial essence.\nIdle production arrives in M001-B."},
@@ -22,8 +29,10 @@ var machines := [
 
 func _ready() -> void:
     get_window().min_size = Vector2i(950, 570)
+    economy.load_game()
     _build_ui()
     _choose("Reactor")
+    _refresh_economy()
 
 func _build_ui() -> void:
     var background := ColorRect.new()
@@ -45,8 +54,8 @@ func _build_ui() -> void:
     var space := Control.new()
     space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header_row.add_child(space)
-    _add_text(header_row,"M001-A  /  THE FIRST EXPERIMENT",14,Color("b3a8b9"))
-    _add_text(header_row,"ESSENCE  0",16,GREEN,true)
+    _add_text(header_row,"M001-B  /  IDLE ECONOMY",14,Color("b3a8b9"))
+    essence_label = _add_text(header_row,"ESSENCE  0",16,GREEN,true)
     var content := HBoxContainer.new()
     content.size_flags_vertical = Control.SIZE_EXPAND_FILL
     content.add_theme_constant_override("separation", 0)
@@ -120,12 +129,21 @@ func _build_ui() -> void:
     detail.add_child(divider)
     _add_text(detail,"STABILITY       100%",15,GREEN,true)
     _add_text(detail,"LABORATORY      LEVEL 1",15,GOLD,true)
+    level_label = _add_text(detail,"EXTRACTOR LV. 1",15,GOLD,true)
+    rate_label = _add_text(detail,"PRODUCTION  5.0 / SEC",15,GREEN,true)
+    upgrade_button = Button.new()
+    upgrade_button.custom_minimum_size.y = 50
+    upgrade_button.pressed.connect(_buy_upgrade)
+    detail.add_child(upgrade_button)
+    offline_label = _add_text(detail,"",13,Color("b6a4c6"))
+    if economy.offline_earned > 0.0:
+        offline_label.text = "OFFLINE BONUS: +%s essence" % _format_number(economy.offline_earned)
     var action := Button.new()
     action.text="SYNTHESIZE  [M001-C]"
     action.disabled = true
     action.custom_minimum_size.y=50
     detail.add_child(action)
-    _add_text(detail,"Interact with the laboratory machines.\nProduction and synthesis are coming in the next milestones.",13,Color("9f98a9"))
+    _add_text(detail,"Extractor generates essence automatically.\nSynthesis arrives in M001-C.",13,Color("9f98a9"))
 
 func _add_text(parent:Node,text_value:String,font_size:int,color:Color,bold:bool=false)->Label:
     var l := Label.new()
@@ -176,3 +194,34 @@ func _handle_canvas_input(event:InputEvent)->void:
                 dragging=false
     elif event is InputEventMouseMotion and dragging:
         cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
+
+func _process(delta: float) -> void:
+    economy.tick(delta)
+    ui_elapsed += delta
+    if ui_elapsed >= 0.15:
+        ui_elapsed = 0.0
+        _refresh_economy()
+
+func _format_number(value: float) -> String:
+    if value >= 1000000000.0:
+        return "%.2fB" % (value / 1000000000.0)
+    if value >= 1000000.0:
+        return "%.2fM" % (value / 1000000.0)
+    if value >= 10000.0:
+        return "%.1fK" % (value / 1000.0)
+    return "%.1f" % value
+
+func _refresh_economy() -> void:
+    essence_label.text = "ESSENCE  " + _format_number(economy.essence)
+    level_label.text = "EXTRACTOR LV. %d" % economy.extractor_level
+    rate_label.text = "PRODUCTION  %s / SEC" % _format_number(economy.production_rate())
+    upgrade_button.text = "UPGRADE EXTRACTOR  (%s)" % _format_number(float(economy.upgrade_cost()))
+    upgrade_button.disabled = economy.essence < economy.upgrade_cost()
+
+func _buy_upgrade() -> void:
+    if economy.buy_upgrade():
+        _refresh_economy()
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST and economy != null:
+        economy.save_game()
