@@ -1,0 +1,11 @@
+# Godot 4 generated files
+.godot/
+*.translation
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Local exports
+build/
+exports/

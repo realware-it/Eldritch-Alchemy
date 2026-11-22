@@ -1,0 +1,103 @@
+extends Node2D
+
+const TILE_W := 94.0
+const TILE_H := 47.0
+var machines: Array = []
+var selected := "Reactor"
+var total_time := 0.0
+
+func _ready() -> void:
+    queue_redraw()
+
+func set_machines(value:Array) -> void:
+    machines=value
+    queue_redraw()
+
+func select_machine(value:String) -> void:
+    selected=value
+    queue_redraw()
+
+func _process(delta:float) -> void:
+    total_time += delta
+    queue_redraw()
+
+func iso(cell:Vector2i)->Vector2:
+    return Vector2((cell.x-cell.y)*TILE_W*0.5,(cell.x+cell.y)*TILE_H*0.5)
+
+func machine_at(p:Vector2)->String:
+    for m in machines:
+        if (p-iso(m["cell"])-Vector2(0,-40)).length() < 60:
+            return m["id"]
+    return ""
+
+func _draw() -> void:
+    draw_rect(Rect2(-1200,-900,2400,1800),Color("141923"))
+    for i in range(-8,9):
+        for j in range(-8,9):
+            var cell := Vector2i(i,j)
+            var p := iso(cell)
+            var tone := Color("393746") if (i+j)%2==0 else Color("343442")
+            var pts := PackedVector2Array([p+Vector2(0,-TILE_H*0.5),p+Vector2(TILE_W*0.5,0),p+Vector2(0,TILE_H*0.5),p+Vector2(-TILE_W*0.5,0)])
+            draw_colored_polygon(pts,tone)
+            draw_polyline(pts+PackedVector2Array([pts[0]]),Color("615163"),1)
+    _pipe(iso(Vector2i(-3,0))+Vector2(0,-25),iso(Vector2i(0,0))+Vector2(0,-25),Color("a58a68"))
+    _pipe(iso(Vector2i(0,0))+Vector2(0,-25),iso(Vector2i(3,-1))+Vector2(0,-25),Color("6c9c8c"))
+    var sorted := machines.duplicate()
+    sorted.sort_custom(func(a,b):return iso(a["cell"]).y < iso(b["cell"]).y)
+    for item in sorted:
+        _draw_machine(item)
+
+func _pipe(a:Vector2,b:Vector2,c:Color)->void:
+    draw_line(a,b,Color("17141c"),14)
+    draw_line(a,b,c,8)
+
+func _draw_machine(item:Dictionary)->void:
+    var p := iso(item["cell"])
+    var kind:String=item["id"]
+    var color:Color=item["color"]
+    draw_set_transform(p)
+    draw_ellipse_placeholder(Vector2(0,4),47,20,Color("131821"))
+    draw_rect(Rect2(-38,-15,76,25),Color("5b5361"))
+    draw_rect(Rect2(-33,-26,66,14),Color("a08a77"))
+    match kind:
+        "Reactor":
+            draw_rect(Rect2(-32,-115,64,90),Color("647979"))
+            draw_rect(Rect2(-25,-105,50,72),Color("31744e"))
+            draw_rect(Rect2(-22,-100,44,61),Color("57d98e",0.67+0.12*sin(total_time*2)))
+            draw_circle(Vector2(0,-68),16,Color("234e41"))
+            draw_circle(Vector2(0,-72),8,Color("e1e3ab"))
+            draw_circle(Vector2(1,-72),4,Color("172d2b"))
+            for i in range(6):
+                var pos := Vector2(-18+(i*13)%39,-45-(i*17)%48)
+                draw_circle(pos+Vector2(0,-fmod(total_time*12+i*11,25)),2,Color("c1f0cb"))
+            draw_rect(Rect2(-37,-123,74,10),Color("b69a7d"))
+            draw_rect(Rect2(-37,-33,74,9),Color("b69a7d"))
+            draw_line(Vector2(-30,-118),Vector2(-30,-30),Color("c2a47f"),6)
+            draw_line(Vector2(30,-118),Vector2(30,-30),Color("c2a47f"),6)
+        "Extractor":
+            draw_rect(Rect2(-24,-70,48,47),Color("658773"))
+            draw_rect(Rect2(-18,-64,36,32),Color("63d7a3"))
+            draw_rect(Rect2(-30,-79,60,14),Color("9d8472"))
+            draw_circle(Vector2(0,-85),12,Color("9caa97"))
+            draw_circle(Vector2(0,-85),6,Color("5bd28e"))
+        "Tank":
+            draw_rect(Rect2(-25,-104,50,78),Color("74698c"))
+            draw_rect(Rect2(-18,-97,36,62),Color("8557b6"))
+            draw_circle(Vector2(0,-71+2*sin(total_time*2)),12,Color("42264b"))
+            draw_circle(Vector2(2,-74),5,Color("e6d7ec"))
+            draw_rect(Rect2(-30,-112,60,10),Color("bc9c7e"))
+        "Research":
+            draw_rect(Rect2(-40,-44,80,35),Color("76513b"))
+            draw_rect(Rect2(-43,-56,86,16),Color("bd9162"))
+            draw_rect(Rect2(-18,-61,35,5),Color("c5b8a6"))
+            draw_circle(Vector2(24,-64),8,Color("ac85d9"))
+    if kind == selected:
+        draw_arc(Vector2(0,-3),60,0,TAU,40,Color("c4de89"),3)
+    draw_set_transform(Vector2.ZERO)
+
+func draw_ellipse_placeholder(center:Vector2,rx:float,ry:float,c:Color)->void:
+    var pts:=PackedVector2Array()
+    for i in range(33):
+        var theta:=float(i)/32.0*TAU
+        pts.append(center+Vector2(cos(theta)*rx,sin(theta)*ry))
+    draw_colored_polygon(pts,c)
