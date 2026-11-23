@@ -28,7 +28,7 @@ var machines := [
 ]
 
 func _ready() -> void:
-    get_window().min_size = Vector2i(950, 570)
+    get_window().min_size = Vector2i(360, 640)
     economy.load_game()
     _build_ui()
     _choose("Reactor")
@@ -44,42 +44,41 @@ func _build_ui() -> void:
     root.add_theme_constant_override("separation", 0)
     add_child(root)
     var header := PanelContainer.new()
-    header.custom_minimum_size.y = 65
+    header.custom_minimum_size.y = 54
     _style(header, PANEL)
     root.add_child(header)
     var header_row := HBoxContainer.new()
-    header_row.add_theme_constant_override("separation", 22)
+    header_row.add_theme_constant_override("separation", 8)
     header.add_child(header_row)
-    _add_text(header_row,"ELDRITCH  ALCHEMY",26,GOLD,true)
+    _add_text(header_row,"ELDRITCH ALCHEMY",18,GOLD,true)
     var space := Control.new()
     space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header_row.add_child(space)
-    _add_text(header_row,"M001-B  /  IDLE ECONOMY",14,Color("b3a8b9"))
+
     essence_label = _add_text(header_row,"ESSENCE  0",16,GREEN,true)
-    var content := HBoxContainer.new()
+    var content := VBoxContainer.new()
     content.size_flags_vertical = Control.SIZE_EXPAND_FILL
     content.add_theme_constant_override("separation", 0)
     root.add_child(content)
     var nav := PanelContainer.new()
-    nav.custom_minimum_size.x = 165
+    nav.custom_minimum_size.y = 65
     _style(nav,PANEL)
     content.add_child(nav)
-    var nav_box := VBoxContainer.new()
-    nav_box.add_theme_constant_override("separation", 10)
+    var nav_box := HBoxContainer.new()
+    nav_box.add_theme_constant_override("separation", 4)
     nav.add_child(nav_box)
-    _add_text(nav_box,"  SECTORS",13,GOLD,true)
+
     for id in ["Reactor","Extractor","Tank","Research"]:
         var button := Button.new()
-        button.text = id.to_upper()
-        button.custom_minimum_size.y = 49
+        button.text = {"Reactor":"REACTOR","Extractor":"REFINE","Tank":"SYNTH","Research":"RESEARCH"}[id]
+        button.custom_minimum_size.y = 42
+        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         button.pressed.connect(_choose.bind(id))
         nav_box.add_child(button)
-    _add_text(nav_box,"",12,GOLD)
-    _add_text(nav_box,"  BESTIARY [LOCKED]",12,Color("77707d"))
-    _add_text(nav_box,"  STORE [LOCKED]",12,Color("77707d"))
-    _add_text(nav_box,"  RELICS [LOCKED]",12,Color("77707d"))
+
     var center := PanelContainer.new()
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    center.size_flags_vertical = Control.SIZE_EXPAND_FILL
     _style(center,Color("171b25"))
     content.add_child(center)
     viewport_area = Control.new()
@@ -105,11 +104,12 @@ func _build_ui() -> void:
     vp.add_child(world)
     cam = Camera2D.new()
     cam.position = Vector2(0,-34)
+    cam.zoom = Vector2(0.85,0.85)
     cam.enabled = true
     vp.add_child(cam)
     world.call("set_machines",machines)
     var caption := Label.new()
-    caption.text = "DRAG TO PAN  |  MOUSE WHEEL TO ZOOM  |  CLICK A MACHINE"
+    caption.text = "DRAG: PAN   •   SCROLL: ZOOM   •   TAP: SELECT"
     caption.add_theme_font_size_override("font_size",12)
     caption.add_theme_color_override("font_color",GOLD)
     caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -117,18 +117,16 @@ func _build_ui() -> void:
     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     viewport_area.add_child(caption)
     var sidebar := PanelContainer.new()
-    sidebar.custom_minimum_size.x = 265
+    sidebar.custom_minimum_size.y = 260
     _style(sidebar,PANEL)
     content.add_child(sidebar)
     detail = VBoxContainer.new()
-    detail.add_theme_constant_override("separation",18)
+    detail.add_theme_constant_override("separation",6)
     sidebar.add_child(detail)
-    title_label = _add_text(detail,"",23,GOLD,true)
-    info_label = _add_text(detail,"",16,Color("c8bdcb"))
+    title_label = _add_text(detail,"",17,GOLD,true)
+    info_label = _add_text(detail,"",12,Color("c8bdcb"))
     var divider := HSeparator.new()
     detail.add_child(divider)
-    _add_text(detail,"STABILITY       100%",15,GREEN,true)
-    _add_text(detail,"LABORATORY      LEVEL 1",15,GOLD,true)
     level_label = _add_text(detail,"EXTRACTOR LV. 1",15,GOLD,true)
     rate_label = _add_text(detail,"PRODUCTION  5.0 / SEC",15,GREEN,true)
     upgrade_button = Button.new()
@@ -143,7 +141,7 @@ func _build_ui() -> void:
     action.disabled = true
     action.custom_minimum_size.y=50
     detail.add_child(action)
-    _add_text(detail,"Extractor generates essence automatically.\nSynthesis arrives in M001-C.",13,Color("9f98a9"))
+
 
 func _add_text(parent:Node,text_value:String,font_size:int,color:Color,bold:bool=false)->Label:
     var l := Label.new()
