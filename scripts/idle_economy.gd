@@ -58,6 +58,43 @@ var specimens: Array = []
 var next_specimen_id: int = 1
 var last_result: String = ""
 var knowledge: int = 0
+var resonance_slots: Array = [-1,-1,-1]
+
+func resonance_bonus() -> float:
+    var bonus: float = 0.0
+    for uid in resonance_slots:
+        for specimen in specimens:
+            if int(specimen.get("uid",-1)) == int(uid):
+                var trait: String = str(specimen.get("trait",""))
+                if trait == "Void Resonance":
+                    bonus += 0.03
+                elif trait == "Astral Hunger":
+                    bonus += 0.05
+                break
+    return minf(0.15,bonus)
+
+func assign_resonance(uid:int,slot:int) -> bool:
+    if slot < 0 or slot >= resonance_slots.size():
+        return false
+    var found: bool = false
+    for specimen in specimens:
+        if int(specimen.get("uid",-1)) == uid:
+            found = true
+            break
+    if not found:
+        return false
+    for i in range(resonance_slots.size()):
+        if int(resonance_slots[i]) == uid:
+            resonance_slots[i] = -1
+    resonance_slots[slot] = uid
+    save_game()
+    return true
+
+func clear_resonance(slot:int) -> void:
+    if slot >= 0 and slot < resonance_slots.size():
+        resonance_slots[slot] = -1
+        save_game()
+
 
 func can_synthesize(id:String) -> bool:
     if synthesis_id != "" or not RECIPES.has(id):
@@ -116,7 +153,7 @@ func advance_synthesis(seconds:float) -> void:
     save_game()
 
 func production_rate() -> float:
-    return BASE_RATE * pow(RATE_GROWTH, extractor_level - 1)
+    return BASE_RATE * pow(RATE_GROWTH, extractor_level - 1) * (1.0 + resonance_bonus())
 
 func upgrade_cost() -> int:
     return maxi(1, int(ceil(25.0 * pow(COST_GROWTH, extractor_level - 1))))
@@ -173,6 +210,9 @@ func load_game() -> void:
         specimens = saved_specimens
     next_specimen_id = maxi(1,int(data.get("next_specimen_id",1)))
     knowledge = maxi(0,int(data.get("knowledge",0)))
+    var saved_slots: Variant = data.get("resonance_slots",[-1,-1,-1])
+    if saved_slots is Array and saved_slots.size() == 3:
+        resonance_slots = saved_slots.duplicate()
     last_result = str(data.get("last_result",""))
     var saved_at := int(data.get("saved_at", Time.get_unix_time_from_system()))
     var elapsed := clampf(float(int(Time.get_unix_time_from_system()) - saved_at), 0.0, OFFLINE_CAP)
@@ -201,6 +241,7 @@ func save_game() -> void:
         "specimens": specimens,
         "next_specimen_id": next_specimen_id,
         "knowledge": knowledge,
+        "resonance_slots": resonance_slots,
         "last_result": last_result,
         "saved_at": int(Time.get_unix_time_from_system())
     }))
