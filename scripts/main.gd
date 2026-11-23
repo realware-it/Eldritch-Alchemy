@@ -184,9 +184,9 @@ func _handle_canvas_input(event:InputEvent)->void:
                 last_mouse=event.position
             else:
                 if dragging and event.position.distance_to(last_mouse) < 8:
-                    var vp := cam.get_viewport()
-                    var local := event.position * Vector2(vp.size) / viewport_area.size
-                    var world_pos := cam.get_screen_center_position() + (local - Vector2(vp.size)*0.5)/cam.zoom
+                    var vp: Viewport = cam.get_viewport()
+                    var local: Vector2 = event.position * Vector2(vp.size) / viewport_area.size
+                    var world_pos: Vector2 = cam.get_screen_center_position() + (local - Vector2(vp.size)*0.5)/cam.zoom
                     var found : String = world.call("machine_at",world_pos)
                     if found != "": _choose(found)
                 dragging=false
