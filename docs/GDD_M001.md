@@ -1,0 +1,61 @@
+# Eldritch Alchemy — M001: The First Experiment
+Status: design baseline v0.1 (balance provisional). Scope locked until vertical slice is playable.
+
+## Core loop
+Idle reactor generates Primordial Essence -> one refinery converts essence to ingredients -> known recipes synthesize species -> each synthesis rolls an individual rarity, power and trait -> bestiary records discoveries -> up to 3 assigned specimens improve production.
+
+## Goal / acceptance
+Discover Vhor'Keth, Omm'Raal, Thul'Vess; obtain at least one Rare-or-better specimen; reactor level >=10; save/load and capped offline production work. Aim for 60–120 minutes across sessions, subject to playtesting.
+
+## Resources
+Primordial Essence: passive currency.
+Void Ichor: 100 Essence, 15 seconds, 1 unit.
+Sepulchral Salts: 150 Essence, 20 seconds, 1 unit.
+Astral Residue: 250 Essence, 30 seconds, 1 unit.
+Forbidden Knowledge: permanent discovery score, not spendable.
+
+## Reactor economy
+Production P(L)=5*1.18^(L-1) Essence/sec.
+Upgrade cost C(L)=ceil(25*1.35^(L-1)) Essence.
+Offline cap: 8 hours; autosave: 15 sec.
+M001-B currently calls this the Extractor; naming must be unified when integrating the reactor sprite.
+
+## Refining
+One job at a time. Offline completion of an existing job; no automatic queue.
+
+## Recipes
+R-001 Vhor'Keth: 2 Ichor + 1 Salts; 30 sec; base power 12.
+R-002 Omm'Raal: 2 Residue + 1 Ichor; 45 sec; base power 28.
+R-003 Thul'Vess: 2 Salts + 2 Residue; 60 sec; base power 65.
+Recipe determines species; specimen attributes vary. Refining ingredient Essence costs respectively 350, 600, 800.
+
+## Rarity
+Common 65% (x1.0), Uncommon 25% (x1.25), Rare 9% (x1.6), Legendary 1% (x2.2).
+Power = round(base_power * rarity_multiplier * uniform(0.95,1.05)).
+Trait rolled from a small species-specific pool.
+Specimens need persistent unique IDs and data that can later support combat, without implementing combat now.
+
+## Duplication / resonance
+Three copies of one species can be consumed to boost a selected specimen's power by 5%; max five fusions per specimen.
+Three resonance slots. Example traits: Void Resonance +3% Essence, Unstable Blood -5% refining time, Buried Memory -5% synthesis time, Astral Hunger +5% Essence.
+Essence bonuses additive, capped 15%; other categories capped 15%.
+
+## Discovery
+First Vhor'Keth: +10 Knowledge; unlock Astral Residue and Omm'Raal.
+First Omm'Raal: +15 Knowledge; unlock Thul'Vess and resonance slots.
+First Thul'Vess: +25 Knowledge.
+No Knowledge for duplicates.
+
+## Deferred
+PvE/PvP/ranked, combat stats, relics, prestige, additional substances/species, genetic trees, expeditions and storefront systems. No implementation in M001.
+
+## Milestones
+M001-A: isometric lab scaffold (committed; local runtime test pending).
+M001-B: idle economy and save (committed; local runtime test pending).
+M001-C: refinery and resources.
+M001-D: synthesis and 3 species.
+M001-E: bestiary and resonance.
+M001-F: balance, bugs, mobile portrait layout and stable slice.
+
+## Open validation
+Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests.
