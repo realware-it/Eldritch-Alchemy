@@ -31,9 +31,19 @@ func iso(cell:Vector2i)->Vector2:
     return Vector2((cell.x-cell.y)*TILE_W*0.5,(cell.x+cell.y)*TILE_H*0.5)
 
 func machine_at(p:Vector2)->String:
-    for m in machines:
-        if (p-iso(m["cell"])-Vector2(0,-40)).length() < 60:
-            return m["id"]
+    var sorted := machines.duplicate()
+    sorted.sort_custom(func(a,b): return iso(a["cell"]).y > iso(b["cell"]).y)
+    for m in sorted:
+        var kind: String = m["id"]
+        if not SPRITES.has(kind):
+            continue
+        var texture: Texture2D = SPRITES[kind]
+        var h: float = SPRITE_HEIGHTS[kind]
+        var w: float = h * float(texture.get_width()) / maxf(1.0, float(texture.get_height()))
+        var origin: Vector2 = iso(m["cell"])
+        var rect := Rect2(origin + Vector2(-w * 0.5, -h + 15.0), Vector2(w,h))
+        if rect.has_point(p):
+            return kind
     return ""
 
 func _draw() -> void:
@@ -46,8 +56,6 @@ func _draw() -> void:
             var pts := PackedVector2Array([p+Vector2(0,-TILE_H*0.5),p+Vector2(TILE_W*0.5,0),p+Vector2(0,TILE_H*0.5),p+Vector2(-TILE_W*0.5,0)])
             draw_colored_polygon(pts,tone)
             draw_polyline(PackedVector2Array([pts[0],pts[1],pts[2],pts[3],pts[0]]),Color("615163"),1)
-    _pipe(iso(Vector2i(-3,0))+Vector2(0,-25),iso(Vector2i(0,0))+Vector2(0,-25),Color("a58a68"))
-    _pipe(iso(Vector2i(0,0))+Vector2(0,-25),iso(Vector2i(3,-1))+Vector2(0,-25),Color("6c9c8c"))
     var sorted := machines.duplicate()
     sorted.sort_custom(func(a,b):return iso(a["cell"]).y < iso(b["cell"]).y)
     for item in sorted:
@@ -68,7 +76,8 @@ func _draw_machine(item:Dictionary)->void:
         var w: float = h * float(texture.get_width()) / maxf(1.0, float(texture.get_height()))
         draw_texture_rect(texture, Rect2(-w * 0.5, -h + 15.0, w, h), false)
         if kind == selected:
-            draw_arc(Vector2(0,-3),60,0,TAU,40,Color("c4de89"),3)
+            var outline := PackedVector2Array([Vector2(0,24),Vector2(44,2),Vector2(0,-20),Vector2(-44,2),Vector2(0,24)])
+            draw_polyline(outline,Color("c4de89"),2.0,true)
         draw_set_transform(Vector2.ZERO)
         return
     draw_ellipse_placeholder(Vector2(0,4),47,20,Color("131821"))
@@ -106,8 +115,6 @@ func _draw_machine(item:Dictionary)->void:
             draw_rect(Rect2(-43,-56,86,16),Color("bd9162"))
             draw_rect(Rect2(-18,-61,35,5),Color("c5b8a6"))
             draw_circle(Vector2(24,-64),8,Color("ac85d9"))
-    if kind == selected:
-        draw_arc(Vector2(0,-3),60,0,TAU,40,Color("c4de89"),3)
     draw_set_transform(Vector2.ZERO)
 
 func draw_ellipse_placeholder(center:Vector2,rx:float,ry:float,c:Color)->void:
