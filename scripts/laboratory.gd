@@ -5,6 +5,8 @@ const TILE_H := 47.0
 var machines: Array = []
 var selected := "Reactor"
 var total_time := 0.0
+var sprite_nodes: Dictionary = {}
+const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
 const SPRITES := {
     "Reactor": preload("res://assets/machines/primordial_reactor.png"),
     "Extractor": preload("res://assets/machines/essence_refinery.png"),
@@ -17,11 +19,45 @@ func _ready() -> void:
 
 func set_machines(value:Array) -> void:
     machines=value
+    for node in sprite_nodes.values():
+        node.queue_free()
+    sprite_nodes.clear()
+    var sorted := machines.duplicate()
+    sorted.sort_custom(func(a,b): return iso(a["cell"]).y < iso(b["cell"]).y)
+    for item in sorted:
+        var kind: String = item["id"]
+        if not SPRITES.has(kind):
+            continue
+        var texture: Texture2D = SPRITES[kind]
+        var h: float = SPRITE_HEIGHTS[kind]
+        var scale_factor: float = h / float(texture.get_height())
+        var sprite := Sprite2D.new()
+        sprite.texture = texture
+        sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        sprite.scale = Vector2(scale_factor,scale_factor)
+        sprite.position = iso(item["cell"]) + Vector2(0,15.0-h*0.5)
+        var mat := ShaderMaterial.new()
+        mat.shader = OUTLINE_SHADER
+        mat.set_shader_parameter("selected",kind == selected)
+        mat.set_shader_parameter("outline_color",_selection_color(kind))
+        sprite.material = mat
+        add_child(sprite)
+        sprite_nodes[kind] = sprite
     queue_redraw()
+
+func _selection_color(kind:String) -> Color:
+    match kind:
+        "Reactor": return Color("39ffe2")
+        "Extractor": return Color("a6ff67")
+        "Tank": return Color("c68aff")
+    return Color.WHITE
 
 func select_machine(value:String) -> void:
     selected=value
-    queue_redraw()
+    for kind in sprite_nodes:
+        var sprite: Sprite2D = sprite_nodes[kind]
+        var mat: ShaderMaterial = sprite.material
+        mat.set_shader_parameter("selected",kind == selected)
 
 func _process(delta:float) -> void:
     total_time += delta
@@ -56,10 +92,6 @@ func _draw() -> void:
             var pts := PackedVector2Array([p+Vector2(0,-TILE_H*0.5),p+Vector2(TILE_W*0.5,0),p+Vector2(0,TILE_H*0.5),p+Vector2(-TILE_W*0.5,0)])
             draw_colored_polygon(pts,tone)
             draw_polyline(PackedVector2Array([pts[0],pts[1],pts[2],pts[3],pts[0]]),Color("615163"),1)
-    var sorted := machines.duplicate()
-    sorted.sort_custom(func(a,b):return iso(a["cell"]).y < iso(b["cell"]).y)
-    for item in sorted:
-        _draw_machine(item)
 
 func _pipe(a:Vector2,b:Vector2,c:Color)->void:
     draw_line(a,b,Color("17141c"),14)
