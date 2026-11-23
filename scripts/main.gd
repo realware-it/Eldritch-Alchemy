@@ -21,6 +21,12 @@ var upgrade_button: Button
 var offline_label: Label
 var refining_label: Label
 var refining_buttons: Dictionary = {}
+var synthesis_buttons: Dictionary = {}
+var synthesis_label: Label
+var collection_label: Label
+var reactor_controls: Array[Control] = []
+var refinery_controls: Array[Control] = []
+var synthesis_controls: Array[Control] = []
 var ui_elapsed := 0.0
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
@@ -131,18 +137,22 @@ func _build_ui() -> void:
     scroller.add_child(detail)
     title_label = _add_text(detail,"",17,GOLD,true)
     info_label = _add_text(detail,"",12,Color("c8bdcb"))
-    var divider := HSeparator.new()
-    detail.add_child(divider)
-    level_label = _add_text(detail,"EXTRACTOR LV. 1",15,GOLD,true)
+
+    level_label = _add_text(detail,"REACTOR LV. 1",15,GOLD,true)
+    reactor_controls.append(level_label)
     rate_label = _add_text(detail,"PRODUCTION  5.0 / SEC",15,GREEN,true)
+    reactor_controls.append(rate_label)
     upgrade_button = Button.new()
     upgrade_button.custom_minimum_size.y = 36
     upgrade_button.pressed.connect(_buy_upgrade)
     detail.add_child(upgrade_button)
+    reactor_controls.append(upgrade_button)
     offline_label = _add_text(detail,"",13,Color("b6a4c6"))
+    reactor_controls.append(offline_label)
     if economy.offline_earned > 0.0:
         offline_label.text = "OFFLINE BONUS: +%s essence" % _format_number(economy.offline_earned)
     refining_label = _add_text(detail,"REFINERY READY",13,GREEN,true)
+    refinery_controls.append(refining_label)
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
@@ -151,11 +161,19 @@ func _build_ui() -> void:
         button.pressed.connect(_start_refining.bind(id))
         detail.add_child(button)
         refining_buttons[id] = button
-    var action := Button.new()
-    action.text="SYNTHESIZE  [M001-C]"
-    action.disabled = true
-    action.custom_minimum_size.y=32
-    detail.add_child(action)
+        refinery_controls.append(button)
+    synthesis_label = _add_text(detail,"SYNTHESIS READY",13,GREEN,true)
+    synthesis_controls.append(synthesis_label)
+    for id in ["vhor_keth","omm_raal","thul_vess"]:
+        var recipe: Dictionary = economy.RECIPES[id]
+        var button := Button.new()
+        button.custom_minimum_size.y = 36
+        button.pressed.connect(_start_synthesis.bind(id))
+        detail.add_child(button)
+        synthesis_buttons[id] = button
+        synthesis_controls.append(button)
+    collection_label = _add_text(detail,"SPECIMENS: 0",13,GOLD,true)
+    synthesis_controls.append(collection_label)
 
 
 func _add_text(parent:Node,text_value:String,font_size:int,color:Color,bold:bool=false)->Label:
@@ -183,6 +201,12 @@ func _choose(id:String)->void:
             title_label.text = item["name"].to_upper()
             info_label.text = item["desc"]
             world.call("select_machine",id)
+            for control in reactor_controls:
+                control.visible = id == "Reactor"
+            for control in refinery_controls:
+                control.visible = id == "Extractor"
+            for control in synthesis_controls:
+                control.visible = id == "Tank"
             return
 
 var dragging := false
@@ -226,9 +250,9 @@ func _format_number(value: float) -> String:
 
 func _refresh_economy() -> void:
     essence_label.text = _format_number(economy.essence) + " ESS"
-    level_label.text = "EXTRACTOR LV. %d" % economy.extractor_level
+    level_label.text = "REACTOR LV. %d" % economy.extractor_level
     rate_label.text = "PRODUCTION  %s / SEC" % _format_number(economy.production_rate())
-    upgrade_button.text = "UPGRADE EXTRACTOR  (%s)" % _format_number(float(economy.upgrade_cost()))
+    upgrade_button.text = "UPGRADE REACTOR  (%s)" % _format_number(float(economy.upgrade_cost()))
     upgrade_button.disabled = economy.essence < economy.upgrade_cost()
     if economy.refining_id != "":
         refining_label.text = "REFINING: %s  %.0fs" % [economy.REAGENTS[economy.refining_id]["name"],ceil(economy.refining_remaining)]
@@ -239,6 +263,27 @@ func _refresh_economy() -> void:
         button.disabled = economy.refining_id != "" or economy.essence < float(economy.REAGENTS[id]["cost"])
         button.tooltip_text = "Owned: %d" % int(economy.inventory[id])
         button.text = "%s  x%d  |  %d ESS" % [economy.REAGENTS[id]["name"],int(economy.inventory[id]),int(economy.REAGENTS[id]["cost"])]
+
+    if economy.synthesis_id != "":
+        synthesis_label.text = "SYNTHESIZING: %s  %.0fs" % [economy.RECIPES[economy.synthesis_id]["name"],ceil(economy.synthesis_remaining)]
+    elif economy.last_result != "":
+        synthesis_label.text = "LATEST: " + economy.last_result
+    else:
+        synthesis_label.text = "SYNTHESIS READY"
+    collection_label.text = "SPECIMENS: %d  |  KNOWLEDGE: %d" % [economy.specimens.size(),economy.knowledge]
+    for id in synthesis_buttons:
+        var button: Button = synthesis_buttons[id]
+        var recipe: Dictionary = economy.RECIPES[id]
+        var needs: Dictionary = recipe["needs"]
+        var ingredients: Array[String] = []
+        for reagent in needs:
+            ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"],int(economy.inventory[reagent]),int(needs[reagent])])
+        button.text = "%s  (%ds)  %s" % [recipe["name"],int(recipe["seconds"]),", ".join(ingredients)]
+        button.disabled = not economy.can_synthesize(id)
+
+func _start_synthesis(id:String) -> void:
+    if economy.start_synthesis(id):
+        _refresh_economy()
 
 func _start_refining(id:String) -> void:
     if economy.start_refining(id):
