@@ -5,6 +5,12 @@ const TILE_H := 47.0
 var machines: Array = []
 var selected := "Reactor"
 var total_time := 0.0
+const SPRITES := {
+    "Reactor": preload("res://assets/machines/primordial_reactor.png"),
+    "Extractor": preload("res://assets/machines/essence_refinery.png"),
+    "Tank": preload("res://assets/machines/synthesis_chamber.png")
+}
+const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0}
 
 func _ready() -> void:
     queue_redraw()
@@ -56,6 +62,15 @@ func _draw_machine(item:Dictionary)->void:
     var kind:String=item["id"]
     var color:Color=item["color"]
     draw_set_transform(p)
+    if SPRITES.has(kind):
+        var texture: Texture2D = SPRITES[kind]
+        var h: float = SPRITE_HEIGHTS[kind]
+        var w: float = h * float(texture.get_width()) / maxf(1.0, float(texture.get_height()))
+        draw_texture_rect(texture, Rect2(-w * 0.5, -h + 15.0, w, h), false)
+        if kind == selected:
+            draw_arc(Vector2(0,-3),60,0,TAU,40,Color("c4de89"),3)
+        draw_set_transform(Vector2.ZERO)
+        return
     draw_ellipse_placeholder(Vector2(0,4),47,20,Color("131821"))
     draw_rect(Rect2(-38,-15,76,25),Color("5b5361"))
     draw_rect(Rect2(-33,-26,66,14),Color("a08a77"))
