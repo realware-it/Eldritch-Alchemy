@@ -43,6 +43,78 @@ func advance_refining(seconds:float) -> void:
         refining_remaining = 0.0
 
 
+
+const RECIPES := {
+    "vhor_keth": {"name":"Vhor'Keth","needs":{"void_ichor":2,"sepulchral_salts":1},"seconds":30.0,"power":12},
+    "omm_raal": {"name":"Omm'Raal","needs":{"astral_residue":2,"void_ichor":1},"seconds":45.0,"power":28},
+    "thul_vess": {"name":"Thul'Vess","needs":{"sepulchral_salts":2,"astral_residue":2},"seconds":60.0,"power":65}
+}
+const RARITIES := ["Common","Uncommon","Rare","Legendary"]
+const MULTIPLIERS := [1.0,1.25,1.6,2.2]
+const TRAITS := ["Void Resonance","Unstable Blood","Buried Memory","Astral Hunger"]
+var synthesis_id: String = ""
+var synthesis_remaining: float = 0.0
+var specimens: Array = []
+var next_specimen_id: int = 1
+var last_result: String = ""
+var knowledge: int = 0
+
+func can_synthesize(id:String) -> bool:
+    if synthesis_id != "" or not RECIPES.has(id):
+        return false
+    var needs: Dictionary = RECIPES[id]["needs"]
+    for reagent in needs:
+        if int(inventory.get(reagent,0)) < int(needs[reagent]):
+            return false
+    return true
+
+func start_synthesis(id:String) -> bool:
+    if not can_synthesize(id):
+        return false
+    var needs: Dictionary = RECIPES[id]["needs"]
+    for reagent in needs:
+        inventory[reagent] = int(inventory[reagent]) - int(needs[reagent])
+    synthesis_id = id
+    synthesis_remaining = float(RECIPES[id]["seconds"])
+    last_result = ""
+    save_game()
+    return true
+
+func advance_synthesis(seconds:float) -> void:
+    if synthesis_id == "":
+        return
+    synthesis_remaining -= seconds
+    if synthesis_remaining > 0.0:
+        return
+    var recipe: Dictionary = RECIPES[synthesis_id]
+    var roll: float = randf()
+    var rarity_index: int = 0
+    if roll >= 0.99:
+        rarity_index = 3
+    elif roll >= 0.90:
+        rarity_index = 2
+    elif roll >= 0.65:
+        rarity_index = 1
+    var power: int = roundi(float(recipe["power"]) * MULTIPLIERS[rarity_index] * randf_range(0.95,1.05))
+    var first: bool = true
+    for old in specimens:
+        if old["species"] == synthesis_id:
+            first = false
+            break
+    var specimen: Dictionary = {
+        "uid":next_specimen_id,"species":synthesis_id,"name":recipe["name"],
+        "rarity":RARITIES[rarity_index],"power":power,
+        "trait":TRAITS[randi_range(0,TRAITS.size()-1)],"fusions":0
+    }
+    next_specimen_id += 1
+    specimens.append(specimen)
+    if first:
+        knowledge += {"vhor_keth":10,"omm_raal":15,"thul_vess":25}.get(synthesis_id,0)
+    last_result = "%s  |  %s  |  POWER %d  |  %s" % [specimen["name"],specimen["rarity"],power,specimen["trait"]]
+    synthesis_id = ""
+    synthesis_remaining = 0.0
+    save_game()
+
 func production_rate() -> float:
     return BASE_RATE * pow(RATE_GROWTH, extractor_level - 1)
 
@@ -63,6 +135,7 @@ func tick(delta: float) -> void:
     essence += gained
     lifetime_essence += gained
     advance_refining(delta)
+    advance_synthesis(delta)
     autosave_elapsed += delta
     if autosave_elapsed >= 15.0:
         autosave_elapsed = 0.0
@@ -91,12 +164,23 @@ func load_game() -> void:
     if not REAGENTS.has(refining_id):
         refining_id = ""
     refining_remaining = maxf(0.0,float(data.get("refining_remaining",0.0)))
+    synthesis_id = str(data.get("synthesis_id",""))
+    if not RECIPES.has(synthesis_id):
+        synthesis_id = ""
+    synthesis_remaining = maxf(0.0,float(data.get("synthesis_remaining",0.0)))
+    var saved_specimens: Variant = data.get("specimens",[])
+    if saved_specimens is Array:
+        specimens = saved_specimens
+    next_specimen_id = maxi(1,int(data.get("next_specimen_id",1)))
+    knowledge = maxi(0,int(data.get("knowledge",0)))
+    last_result = str(data.get("last_result",""))
     var saved_at := int(data.get("saved_at", Time.get_unix_time_from_system()))
     var elapsed := clampf(float(int(Time.get_unix_time_from_system()) - saved_at), 0.0, OFFLINE_CAP)
     offline_earned = production_rate() * elapsed
     essence += offline_earned
     lifetime_essence += offline_earned
     advance_refining(elapsed)
+    advance_synthesis(elapsed)
     save_game()
 
 func save_game() -> void:
@@ -112,5 +196,11 @@ func save_game() -> void:
         "inventory": inventory,
         "refining_id": refining_id,
         "refining_remaining": refining_remaining,
+        "synthesis_id": synthesis_id,
+        "synthesis_remaining": synthesis_remaining,
+        "specimens": specimens,
+        "next_specimen_id": next_specimen_id,
+        "knowledge": knowledge,
+        "last_result": last_result,
         "saved_at": int(Time.get_unix_time_from_system())
     }))
