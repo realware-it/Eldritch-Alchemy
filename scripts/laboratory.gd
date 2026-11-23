@@ -76,8 +76,13 @@ func _draw_machine(item:Dictionary)->void:
         var w: float = h * float(texture.get_width()) / maxf(1.0, float(texture.get_height()))
         draw_texture_rect(texture, Rect2(-w * 0.5, -h + 15.0, w, h), false)
         if kind == selected:
-            var outline := PackedVector2Array([Vector2(0,24),Vector2(44,2),Vector2(0,-20),Vector2(-44,2),Vector2(0,24)])
-            draw_polyline(outline,Color("c4de89"),2.0,true)
+            var pulse: float = 0.65 + 0.25 * sin(total_time * 2.6)
+            var glow: Color = Color(0.38, 0.95, 0.85, pulse)
+            draw_set_transform(Vector2(-w * 0.5, -h + 15.0))
+            draw_texture_rect(texture, Rect2(Vector2.ZERO, Vector2(w,h)), false, Color(0.7, 1.0, 0.94, 0.12 + pulse * 0.12))
+            draw_set_transform(p)
+            draw_arc(Vector2(0,-2),24.0,-PI * 0.9,-PI * 0.1,18,glow,1.4,true)
+            draw_arc(Vector2(0,-2),24.0,PI * 0.1,PI * 0.9,18,glow,1.4,true)
         draw_set_transform(Vector2.ZERO)
         return
     draw_ellipse_placeholder(Vector2(0,4),47,20,Color("131821"))
