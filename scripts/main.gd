@@ -24,6 +24,7 @@ var refining_buttons: Dictionary = {}
 var synthesis_buttons: Dictionary = {}
 var synthesis_label: Label
 var collection_label: Label
+var bestiary_panel: PanelContainer
 var reactor_controls: Array[Control] = []
 var refinery_controls: Array[Control] = []
 var synthesis_controls: Array[Control] = []
@@ -67,6 +68,12 @@ func _build_ui() -> void:
     essence_label.autowrap_mode = TextServer.AUTOWRAP_OFF
     essence_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     essence_label.custom_minimum_size.x = 105
+    var bestiary_button := Button.new()
+    bestiary_button.text = "BOOK"
+    bestiary_button.tooltip_text = "Open the Forbidden Bestiary"
+    bestiary_button.custom_minimum_size = Vector2(55,30)
+    bestiary_button.pressed.connect(_open_bestiary)
+    header_row.add_child(bestiary_button)
     var content := VBoxContainer.new()
     content.size_flags_vertical = Control.SIZE_EXPAND_FILL
     content.add_theme_constant_override("separation", 0)
@@ -174,6 +181,12 @@ func _build_ui() -> void:
         synthesis_controls.append(button)
     collection_label = _add_text(detail,"SPECIMENS: 0",13,GOLD,true)
     synthesis_controls.append(collection_label)
+    bestiary_panel = PanelContainer.new()
+    bestiary_panel.set_script(load("res://scripts/bestiary.gd"))
+    add_child(bestiary_panel)
+    bestiary_panel.call("setup",economy)
+    bestiary_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    bestiary_panel.visible = false
 
 
 func _add_text(parent:Node,text_value:String,font_size:int,color:Color,bold:bool=false)->Label:
@@ -280,6 +293,9 @@ func _refresh_economy() -> void:
             ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"],int(economy.inventory[reagent]),int(needs[reagent])])
         button.text = "%s  (%ds)  %s" % [recipe["name"],int(recipe["seconds"]),", ".join(ingredients)]
         button.disabled = not economy.can_synthesize(id)
+
+func _open_bestiary() -> void:
+    bestiary_panel.call("open_bestiary")
 
 func _start_synthesis(id:String) -> void:
     if economy.start_synthesis(id):
