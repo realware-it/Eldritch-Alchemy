@@ -19,6 +19,8 @@ var rate_label: Label
 var level_label: Label
 var upgrade_button: Button
 var offline_label: Label
+var refining_label: Label
+var refining_buttons: Dictionary = {}
 var ui_elapsed := 0.0
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"The heart of forbidden synthesis.\nM001-A: visual and selection only."},
@@ -135,6 +137,15 @@ func _build_ui() -> void:
     offline_label = _add_text(detail,"",13,Color("b6a4c6"))
     if economy.offline_earned > 0.0:
         offline_label.text = "OFFLINE BONUS: +%s essence" % _format_number(economy.offline_earned)
+    refining_label = _add_text(detail,"REFINERY READY",13,GREEN,true)
+    for id in ["void_ichor","sepulchral_salts","astral_residue"]:
+        var recipe: Dictionary = economy.REAGENTS[id]
+        var button := Button.new()
+        button.text = "%s  |  %d ESS  |  %ds" % [recipe["name"],int(recipe["cost"]),int(recipe["seconds"])]
+        button.custom_minimum_size.y = 34
+        button.pressed.connect(_start_refining.bind(id))
+        detail.add_child(button)
+        refining_buttons[id] = button
     var action := Button.new()
     action.text="SYNTHESIZE  [M001-C]"
     action.disabled = true
@@ -214,6 +225,19 @@ func _refresh_economy() -> void:
     rate_label.text = "PRODUCTION  %s / SEC" % _format_number(economy.production_rate())
     upgrade_button.text = "UPGRADE EXTRACTOR  (%s)" % _format_number(float(economy.upgrade_cost()))
     upgrade_button.disabled = economy.essence < economy.upgrade_cost()
+    if economy.refining_id != "":
+        refining_label.text = "REFINING: %s  %.0fs" % [economy.REAGENTS[economy.refining_id]["name"],ceil(economy.refining_remaining)]
+    else:
+        refining_label.text = "REFINERY READY"
+    for id in refining_buttons:
+        var button: Button = refining_buttons[id]
+        button.disabled = economy.refining_id != "" or economy.essence < float(economy.REAGENTS[id]["cost"])
+        button.tooltip_text = "Owned: %d" % int(economy.inventory[id])
+        button.text = "%s  x%d  |  %d ESS" % [economy.REAGENTS[id]["name"],int(economy.inventory[id]),int(economy.REAGENTS[id]["cost"])]
+
+func _start_refining(id:String) -> void:
+    if economy.start_refining(id):
+        _refresh_economy()
 
 func _buy_upgrade() -> void:
     if economy.buy_upgrade():
