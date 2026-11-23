@@ -59,19 +59,6 @@ var next_specimen_id: int = 1
 var last_result: String = ""
 var knowledge: int = 0
 
-func start_synthesis(id:String) -> bool:
-    if not can_synthesize(id):
-        return false
-    var recipe: Dictionary = RECIPES[id]
-    var needs: Dictionary = recipe["needs"]
-    for reagent in needs:
-        inventory[reagent] = int(inventory[reagent]) - int(needs[reagent])
-    synthesis_id = id
-    synthesis_remaining = float(recipe["seconds"])
-    last_result = ""
-    save_game()
-    return true
-
 func can_synthesize(id:String) -> bool:
     if synthesis_id != "" or not RECIPES.has(id):
         return false
