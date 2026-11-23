@@ -22,9 +22,8 @@ var offline_label: Label
 var ui_elapsed := 0.0
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"The heart of forbidden synthesis.\nM001-A: visual and selection only."},
-    {"id":"Extractor", "name":"Essence Extractor", "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Extracts primordial essence.\nIdle production arrives in M001-B."},
-    {"id":"Tank", "name":"Containment Tank", "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"A glass chamber for unstable specimens."},
-    {"id":"Research", "name":"Research Desk", "cell":Vector2i(1,3), "color":Color("9c7750"), "desc":"Research forbidden alchemical formulas."}
+    {"id":"Extractor", "name":"Essence Refinery", "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Extracts primordial essence.\nIdle production arrives in M001-B."},
+    {"id":"Tank", "name":"Synthesis Chamber", "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Combines refined reagents into eldritch specimens."}
 ]
 
 func _ready() -> void:
@@ -68,9 +67,9 @@ func _build_ui() -> void:
     nav_box.add_theme_constant_override("separation", 4)
     nav.add_child(nav_box)
 
-    for id in ["Reactor","Extractor","Tank","Research"]:
+    for id in ["Reactor","Extractor","Tank"]:
         var button := Button.new()
-        button.text = {"Reactor":"REACTOR","Extractor":"REFINE","Tank":"SYNTH","Research":"RESEARCH"}[id]
+        button.text = {"Reactor":"REACTOR","Extractor":"REFINE","Tank":"SYNTH"}[id]
         button.custom_minimum_size.y = 42
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         button.pressed.connect(_choose.bind(id))
@@ -95,7 +94,7 @@ func _build_ui() -> void:
     viewport_area.add_child(sub)
     var vp := SubViewport.new()
     vp.transparent_bg = false
-    vp.size = Vector2i(900,650)
+    vp.size = Vector2i(720,850)
     vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     vp.gui_disable_input = true
     sub.add_child(vp)
@@ -104,7 +103,7 @@ func _build_ui() -> void:
     vp.add_child(world)
     cam = Camera2D.new()
     cam.position = Vector2(0,-34)
-    cam.zoom = Vector2(0.85,0.85)
+    cam.zoom = Vector2(1.0,1.0)
     cam.enabled = true
     vp.add_child(cam)
     world.call("set_machines",machines)
