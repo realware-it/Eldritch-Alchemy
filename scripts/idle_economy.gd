@@ -65,10 +65,10 @@ func resonance_bonus() -> float:
     for uid in resonance_slots:
         for specimen in specimens:
             if int(specimen.get("uid",-1)) == int(uid):
-                var trait: String = str(specimen.get("trait",""))
-                if trait == "Void Resonance":
+                var specimen_trait: String = str(specimen.get("trait",""))
+                if specimen_trait == "Void Resonance":
                     bonus += 0.03
-                elif trait == "Astral Hunger":
+                elif specimen_trait == "Astral Hunger":
                     bonus += 0.05
                 break
     return minf(0.15,bonus)
