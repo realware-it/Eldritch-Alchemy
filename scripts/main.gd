@@ -32,7 +32,8 @@ var ui_elapsed := 0.0
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
     {"id":"Extractor", "name":"Essence Refinery", "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
-    {"id":"Tank", "name":"Synthesis Chamber", "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Combines refined reagents into eldritch specimens."}
+    {"id":"Tank", "name":"Synthesis Chamber", "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Combines refined reagents into eldritch specimens."},
+    {"id":"Grimoire", "name":"Eldritch Grimoire Abstractor", "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"A dormant, sentient apparatus that will one day interpret the secrets hidden within your creations."}
 ]
 
 func _ready() -> void:
@@ -120,13 +121,13 @@ func _build_ui() -> void:
     viewport_area.add_child(caption)
     var shortcuts := HBoxContainer.new()
     shortcuts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    shortcuts.position = Vector2(-112,8)
+    shortcuts.position = Vector2(-148,8)
     shortcuts.add_theme_constant_override("separation",3)
     viewport_area.add_child(shortcuts)
-    for id in ["Reactor","Extractor","Tank"]:
+    for id in ["Reactor","Extractor","Tank","Grimoire"]:
         var button := Button.new()
-        button.text = {"Reactor":"R","Extractor":"F","Tank":"S"}[id]
-        button.tooltip_text = {"Reactor":"Primordial Reactor","Extractor":"Essence Refinery","Tank":"Synthesis Chamber"}[id]
+        button.text = {"Reactor":"R","Extractor":"F","Tank":"S","Grimoire":"G"}[id]
+        button.tooltip_text = {"Reactor":"Primordial Reactor","Extractor":"Essence Refinery","Tank":"Synthesis Chamber","Grimoire":"Eldritch Grimoire Abstractor"}[id]
         button.custom_minimum_size = Vector2(32,32)
         button.pressed.connect(_choose.bind(id))
         shortcuts.add_child(button)
@@ -209,17 +210,17 @@ func _style(panel:PanelContainer,color:Color,margin:int=14)->void:
 
 func _choose(id:String)->void:
     chosen=id
+    for control in reactor_controls:
+        control.visible = id == "Reactor"
+    for control in refinery_controls:
+        control.visible = id == "Extractor"
+    for control in synthesis_controls:
+        control.visible = id == "Tank"
     for item in machines:
         if item["id"] == id:
             title_label.text = item["name"].to_upper()
             info_label.text = item["desc"]
             world.call("select_machine",id)
-            for control in reactor_controls:
-                control.visible = id == "Reactor"
-            for control in refinery_controls:
-                control.visible = id == "Extractor"
-            for control in synthesis_controls:
-                control.visible = id == "Tank"
             return
 
 var dragging := false
