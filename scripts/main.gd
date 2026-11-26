@@ -223,27 +223,38 @@ func _choose(id:String)->void:
             return
 
 var dragging := false
+var dragging_machine := ""
 var last_mouse := Vector2.ZERO
-func _handle_canvas_input(event:InputEvent)->void:
+
+func _canvas_to_world(canvas_pos: Vector2) -> Vector2:
+    var vp: Viewport = cam.get_viewport()
+    var local: Vector2 = canvas_pos * Vector2(vp.size) / viewport_area.size
+    return cam.get_screen_center_position() + (local - Vector2(vp.size) * 0.5) / cam.zoom
+
+func _handle_canvas_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-            cam.zoom = (cam.zoom * 1.1).clamp(Vector2(0.65,0.65),Vector2(2.2,2.2))
+            cam.zoom = (cam.zoom * 1.1).clamp(Vector2(0.65, 0.65), Vector2(2.2, 2.2))
         elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-            cam.zoom = (cam.zoom / 1.1).clamp(Vector2(0.65,0.65),Vector2(2.2,2.2))
+            cam.zoom = (cam.zoom / 1.1).clamp(Vector2(0.65, 0.65), Vector2(2.2, 2.2))
         elif event.button_index == MOUSE_BUTTON_LEFT:
             if event.pressed:
-                dragging=true
-                last_mouse=event.position
+                dragging = true
+                last_mouse = event.position
+                dragging_machine = world.call("machine_at", _canvas_to_world(event.position))
+                if dragging_machine != "":
+                    _choose(dragging_machine)
+                    world.call("begin_machine_drag", dragging_machine, _canvas_to_world(event.position))
             else:
-                if dragging and event.position.distance_to(last_mouse) < 8:
-                    var vp: Viewport = cam.get_viewport()
-                    var local: Vector2 = event.position * Vector2(vp.size) / viewport_area.size
-                    var world_pos: Vector2 = cam.get_screen_center_position() + (local - Vector2(vp.size)*0.5)/cam.zoom
-                    var found : String = world.call("machine_at",world_pos)
-                    if found != "": _choose(found)
-                dragging=false
+                if dragging_machine != "":
+                    world.call("end_machine_drag")
+                dragging_machine = ""
+                dragging = false
     elif event is InputEventMouseMotion and dragging:
-        cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
+        if dragging_machine != "":
+            world.call("drag_machine_to", _canvas_to_world(event.position))
+        else:
+            cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
 
 func _process(delta: float) -> void:
     economy.tick(delta)
