@@ -16,6 +16,21 @@ const SPRITES := {
 }
 const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0}
 
+# Manual per-machine position adjustments, editable from the Laboratory Inspector.
+@export var reactor_offset := Vector2.ZERO
+@export var refinery_offset := Vector2.ZERO
+@export var synthesis_offset := Vector2.ZERO
+
+func _machine_offset(kind: String) -> Vector2:
+    match kind:
+        "Reactor": return reactor_offset
+        "Extractor": return refinery_offset
+        "Tank": return synthesis_offset
+    return Vector2.ZERO
+
+func _machine_position(kind: String, cell: Vector2i) -> Vector2:
+    return iso(cell) + _machine_offset(kind)
+
 func _ready() -> void:
     _setup_background()
     queue_redraw()
@@ -56,7 +71,7 @@ func set_machines(value:Array) -> void:
         sprite.texture = texture
         sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
         sprite.scale = Vector2(scale_factor,scale_factor)
-        sprite.position = iso(item["cell"]) + Vector2(0,15.0-h*0.5)
+        sprite.position = _machine_position(kind, item["cell"]) + Vector2(0,15.0-h*0.5)
         var mat := ShaderMaterial.new()
         mat.shader = OUTLINE_SHADER
         mat.set_shader_parameter("selected",kind == selected)
@@ -97,7 +112,7 @@ func machine_at(p:Vector2)->String:
         var texture: Texture2D = SPRITES[kind]
         var h: float = SPRITE_HEIGHTS[kind]
         var w: float = h * float(texture.get_width()) / maxf(1.0, float(texture.get_height()))
-        var origin: Vector2 = iso(m["cell"])
+        var origin: Vector2 = _machine_position(kind, m["cell"])
         var rect := Rect2(origin + Vector2(-w * 0.5, -h + 15.0), Vector2(w,h))
         if rect.has_point(p):
             return kind
