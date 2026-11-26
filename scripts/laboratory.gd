@@ -9,6 +9,8 @@ var sprite_nodes: Dictionary = {}
 const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
 const LAB_BACKGROUND: Texture2D = preload("res://assets/lab/bg_lab.png")
 var background_sprite: Sprite2D
+var dragging_machine := ""
+var drag_grab_offset := Vector2.ZERO
 const SPRITES := {
     "Reactor": preload("res://assets/machines/primordial_reactor.png"),
     "Extractor": preload("res://assets/machines/essence_refinery.png"),
@@ -80,6 +82,35 @@ func set_machines(value:Array) -> void:
         add_child(sprite)
         sprite_nodes[kind] = sprite
     queue_redraw()
+
+
+func begin_machine_drag(kind: String, world_pos: Vector2) -> bool:
+    if not sprite_nodes.has(kind):
+        return false
+    dragging_machine = kind
+    var sprite: Sprite2D = sprite_nodes[kind]
+    drag_grab_offset = sprite.position - world_pos
+    return true
+
+func drag_machine_to(world_pos: Vector2) -> void:
+    if dragging_machine == "" or not sprite_nodes.has(dragging_machine):
+        return
+    var sprite: Sprite2D = sprite_nodes[dragging_machine]
+    var target_position := world_pos + drag_grab_offset
+    sprite.position = target_position
+    for item in machines:
+        if item["id"] == dragging_machine:
+            var h: float = SPRITE_HEIGHTS[dragging_machine]
+            var base_position := iso(item["cell"]) + Vector2(0, 15.0 - h * 0.5)
+            var offset: Vector2 = target_position - base_position
+            match dragging_machine:
+                "Reactor": reactor_offset = offset
+                "Extractor": refinery_offset = offset
+                "Tank": synthesis_offset = offset
+            break
+
+func end_machine_drag() -> void:
+    dragging_machine = ""
 
 func _selection_color(kind:String) -> Color:
     match kind:
