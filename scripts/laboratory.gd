@@ -7,6 +7,8 @@ var selected := "Reactor"
 var total_time := 0.0
 var sprite_nodes: Dictionary = {}
 const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
+const LAB_BACKGROUND: Texture2D = preload("res://assets/lab/bg_lab.png")
+var background_sprite: Sprite2D
 const SPRITES := {
     "Reactor": preload("res://assets/machines/primordial_reactor.png"),
     "Extractor": preload("res://assets/machines/essence_refinery.png"),
@@ -15,7 +17,26 @@ const SPRITES := {
 const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0}
 
 func _ready() -> void:
+    _setup_background()
     queue_redraw()
+
+func _setup_background() -> void:
+    background_sprite = Sprite2D.new()
+    background_sprite.name = "LaboratoryBackground"
+    background_sprite.texture = LAB_BACKGROUND
+    background_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    background_sprite.centered = true
+    background_sprite.position = Vector2.ZERO
+    # Fit the portrait artwork to the visible isometric play area.
+    # The camera currently uses zoom 1.55 and the SubViewport is 720x850.
+    var visible_world_size := Vector2(720.0, 850.0) / 1.55
+    var scale_x := visible_world_size.x / float(LAB_BACKGROUND.get_width())
+    var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
+    var fit_scale := maxf(scale_x, scale_y)
+    background_sprite.scale = Vector2.ONE * fit_scale
+    background_sprite.z_index = -100
+    add_child(background_sprite)
+    move_child(background_sprite, 0)
 
 func set_machines(value:Array) -> void:
     machines=value
@@ -83,15 +104,8 @@ func machine_at(p:Vector2)->String:
     return ""
 
 func _draw() -> void:
-    draw_rect(Rect2(-1200,-900,2400,1800),Color("141923"))
-    for i in range(-8,9):
-        for j in range(-8,9):
-            var cell := Vector2i(i,j)
-            var p := iso(cell)
-            var tone := Color("393746") if (i+j)%2==0 else Color("343442")
-            var pts := PackedVector2Array([p+Vector2(0,-TILE_H*0.5),p+Vector2(TILE_W*0.5,0),p+Vector2(0,TILE_H*0.5),p+Vector2(-TILE_W*0.5,0)])
-            draw_colored_polygon(pts,tone)
-            draw_polyline(PackedVector2Array([pts[0],pts[1],pts[2],pts[3],pts[0]]),Color("615163"),1)
+    # The generated laboratory artwork replaces the procedural checkerboard floor.
+    pass
 
 func _pipe(a:Vector2,b:Vector2,c:Color)->void:
     draw_line(a,b,Color("17141c"),14)
