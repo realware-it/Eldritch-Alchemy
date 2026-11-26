@@ -14,20 +14,23 @@ var drag_grab_offset := Vector2.ZERO
 const SPRITES := {
     "Reactor": preload("res://assets/machines/primordial_reactor.png"),
     "Extractor": preload("res://assets/machines/essence_refinery.png"),
-    "Tank": preload("res://assets/machines/synthesis_chamber.png")
+    "Tank": preload("res://assets/machines/synthesis_chamber.png"),
+    "Grimoire": preload("res://assets/machines/grimoire_abstractor.png")
 }
-const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0}
+const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
 
 # Manual per-machine position adjustments, editable from the Laboratory Inspector.
 @export var reactor_offset := Vector2.ZERO
 @export var refinery_offset := Vector2.ZERO
 @export var synthesis_offset := Vector2.ZERO
+@export var grimoire_offset := Vector2.ZERO
 
 func _machine_offset(kind: String) -> Vector2:
     match kind:
         "Reactor": return reactor_offset
         "Extractor": return refinery_offset
         "Tank": return synthesis_offset
+        "Grimoire": return grimoire_offset
     return Vector2.ZERO
 
 func _machine_position(kind: String, cell: Vector2i) -> Vector2:
@@ -107,6 +110,7 @@ func drag_machine_to(world_pos: Vector2) -> void:
                 "Reactor": reactor_offset = offset
                 "Extractor": refinery_offset = offset
                 "Tank": synthesis_offset = offset
+                "Grimoire": grimoire_offset = offset
             break
 
 func end_machine_drag() -> void:
@@ -117,6 +121,7 @@ func _selection_color(kind:String) -> Color:
         "Reactor": return Color("39ffe2")
         "Extractor": return Color("a6ff67")
         "Tank": return Color("c68aff")
+        "Grimoire": return Color("ff668f")
     return Color.WHITE
 
 func select_machine(value:String) -> void:
