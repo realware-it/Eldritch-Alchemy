@@ -7,6 +7,7 @@ const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
 const GAME_TICK := 0.25
 var game_tick_accumulator := 0.0
+var tick_progress_bar: ProgressBar
 
 var viewport_area: Control
 var world: Node2D
@@ -77,6 +78,23 @@ func _build_ui() -> void:
     header.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
     _style(header, PANEL, 6)
     root.add_child(header)
+
+    # Thin visual clock for the fixed 0.25-second simulation tick.
+    tick_progress_bar = ProgressBar.new()
+    tick_progress_bar.custom_minimum_size = Vector2(0, 3)
+    tick_progress_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    tick_progress_bar.min_value = 0.0
+    tick_progress_bar.max_value = GAME_TICK
+    tick_progress_bar.value = 0.0
+    tick_progress_bar.show_percentage = false
+    tick_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var tick_track := StyleBoxFlat.new()
+    tick_track.bg_color = Color("100f18")
+    var tick_fill := StyleBoxFlat.new()
+    tick_fill.bg_color = Color("49e59a")
+    tick_progress_bar.add_theme_stylebox_override("background", tick_track)
+    tick_progress_bar.add_theme_stylebox_override("fill", tick_fill)
+    root.add_child(tick_progress_bar)
     var header_row := HBoxContainer.new()
     header_row.add_theme_constant_override("separation", 8)
     header.add_child(header_row)
@@ -484,6 +502,7 @@ func _process(delta: float) -> void:
     while game_tick_accumulator >= GAME_TICK:
         _run_game_tick()
         game_tick_accumulator -= GAME_TICK
+    tick_progress_bar.value = game_tick_accumulator
 
     for machine_id in machine_completion_flash:
         machine_completion_flash[machine_id] = maxf(0.0, float(machine_completion_flash[machine_id]) - delta * 1.5)
