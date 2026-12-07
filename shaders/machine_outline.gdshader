@@ -34,7 +34,10 @@ void fragment() {
         float active_glow = soft_glow * activity * (0.32 + 0.16 * pulse);
         float completion_glow = soft_glow * completion * 0.95;
         float effect_alpha = clamp(selected_glow + active_glow + completion_glow, 0.0, 1.0);
-        vec3 glow_color = mix(activity_color.rgb, outline_color.rgb, float(selected));
+        vec3 glow_color = activity_color.rgb;
+        if (selected) {
+            glow_color = mix(activity_color.rgb, outline_color.rgb, 0.65);
+        }
         COLOR = vec4(mix(glow_color, tinted, base.a), max(base.a, effect_alpha));
     }
 }
