@@ -36,9 +36,10 @@ Trait rolled from a small species-specific pool.
 Specimens need persistent unique IDs and data that can later support combat, without implementing combat now.
 
 ## Duplication / resonance
-Three copies of one species can be consumed to boost a selected specimen's power by 5%; max five fusions per specimen.
-Three resonance slots. Example traits: Void Resonance +3% Essence, Unstable Blood -5% refining time, Buried Memory -5% synthesis time, Astral Hunger +5% Essence.
-Essence bonuses additive, capped 15%; other categories capped 15%.
+Three additional copies of one species are consumed to boost a selected specimen's power by 5%; max five fusions per specimen.
+Three resonance slots unlock after discovering Omm'Raal. A specimen can occupy only one slot.
+Traits are species-specific: Vhor'Keth can roll Void Resonance (+3% Essence) or Unstable Blood (-5% refining time); Omm'Raal can roll Buried Memory (-5% synthesis time) or Astral Hunger (+5% Essence); Thul'Vess can roll Void Resonance, Buried Memory or Astral Hunger.
+Bonuses from assigned specimens are additive; each bonus category is capped at 15%.
 
 ## Discovery
 First Vhor'Keth: +10 Knowledge; unlock Astral Residue and Omm'Raal.
