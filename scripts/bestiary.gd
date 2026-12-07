@@ -174,8 +174,8 @@ func refresh() -> void:
         if not economy.has_discovered(species_id):
             continue
         var meta: Dictionary = SPECIES_META[species_id]
-        var count := economy.specimen_count(species_id)
-        var capacity := economy.specimen_capacity(species_id)
+        var count: int = int(economy.specimen_count(species_id))
+        var capacity: int = int(economy.specimen_capacity(species_id))
         var best_power := 0
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
@@ -205,7 +205,7 @@ func refresh() -> void:
         _add_card_label(card, str(meta["description"]), 12, Color("c9bfd4"))
         _add_card_label(card, "STORAGE  %d/%d  •  BEST POWER %d" % [count, capacity, best_power], 12, Color("f0dfb8"), true)
 
-        var cost := economy.storage_slot_cost(species_id)
+        var cost: int = int(economy.storage_slot_cost(species_id))
         if cost >= 0:
             var expand := Button.new()
             expand.text = "UNLOCK +1 STORAGE SLOT  •  %d KNOWLEDGE" % cost
