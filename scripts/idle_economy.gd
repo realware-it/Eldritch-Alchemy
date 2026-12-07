@@ -49,6 +49,25 @@ var last_result: String = ""
 var knowledge: int = 0
 var resonance_slots: Array = [-1,-1,-1]
 
+func reset_game() -> void:
+    essence = 0.0
+    extractor_level = 1
+    lifetime_essence = 0.0
+    offline_earned = 0.0
+    autosave_elapsed = 0.0
+    inventory = {"void_ichor":0, "sepulchral_salts":0, "astral_residue":0}
+    refining_id = ""
+    refining_remaining = 0.0
+    synthesis_id = ""
+    synthesis_remaining = 0.0
+    specimens.clear()
+    next_specimen_id = 1
+    last_result = ""
+    knowledge = 0
+    resonance_slots = [-1,-1,-1]
+    save_game()
+
+
 func has_discovered(species_id: String) -> bool:
     for specimen in specimens:
         if str(specimen.get("species", "")) == species_id:
