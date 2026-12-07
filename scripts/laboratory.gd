@@ -9,6 +9,7 @@ var sprite_nodes: Dictionary = {}
 const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
 const LAB_BACKGROUND: Texture2D = preload("res://assets/lab/bg_lab.png")
 var background_sprite: Sprite2D
+var completion_particles: CPUParticles2D
 const SPRITES := {
     "Reactor": preload("res://assets/machines/primordial_reactor.png"),
     "Extractor": preload("res://assets/machines/essence_refinery.png"),
@@ -23,7 +24,39 @@ func _machine_position(item: Dictionary) -> Vector2:
 
 func _ready() -> void:
     _setup_background()
+    _setup_completion_particles()
     queue_redraw()
+
+
+func _setup_completion_particles() -> void:
+    completion_particles = CPUParticles2D.new()
+    completion_particles.name = "MachineCompletionParticles"
+    completion_particles.emitting = false
+    completion_particles.one_shot = true
+    completion_particles.amount = 34
+    completion_particles.lifetime = 0.9
+    completion_particles.explosiveness = 0.92
+    completion_particles.direction = Vector2(0, -1)
+    completion_particles.spread = 180.0
+    completion_particles.gravity = Vector2(0, 24)
+    completion_particles.initial_velocity_min = 38.0
+    completion_particles.initial_velocity_max = 118.0
+    completion_particles.scale_amount_min = 1.2
+    completion_particles.scale_amount_max = 3.0
+    completion_particles.z_index = 100
+    add_child(completion_particles)
+
+
+func play_completion_burst(kind: String, tint: Color) -> void:
+    if completion_particles == null:
+        return
+    for item in machines:
+        if str(item.get("id", "")) == kind:
+            completion_particles.position = _machine_position(item) + Vector2(0, -72)
+            completion_particles.color = tint
+            completion_particles.restart()
+            completion_particles.emitting = true
+            return
 
 func _setup_background() -> void:
     background_sprite = Sprite2D.new()
