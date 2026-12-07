@@ -2,6 +2,7 @@ extends PanelContainer
 
 signal summon_selection_confirmed(target_species: String, selected_uids: Array)
 signal summon_selection_cancelled
+signal economy_changed
 
 var economy: RefCounted
 var listing: VBoxContainer
@@ -420,6 +421,7 @@ func _confirm_fusion_selection() -> void:
         return
     if economy.fuse_specimen(fusion_target_uid, selected_for_action):
         _clear_selection_mode()
+        economy_changed.emit()
         refresh()
     else:
         _add_card_label(listing, "Fusion could not be completed. Check specimen selection and resonance assignments.", 12, Color("ed8a8a"))
@@ -468,14 +470,17 @@ func _select(uid: int) -> void:
 
 func _assign(slot: int) -> void:
     if economy.assign_resonance(selected_uid, slot):
+        economy_changed.emit()
         refresh()
 
 func _clear(slot: int) -> void:
     economy.clear_resonance(slot)
+    economy_changed.emit()
     refresh()
 
 func _unlock_storage(species_id: String) -> void:
     if economy.unlock_storage_slot(species_id):
+        economy_changed.emit()
         refresh()
     else:
         summary.text = "Not enough Forbidden Knowledge or storage is already at its maximum."
