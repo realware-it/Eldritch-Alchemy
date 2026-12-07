@@ -265,7 +265,7 @@ func _build_ui() -> void:
     for id in ["vhor_keth","omm_raal","thul_vess"]:
         var recipe: Dictionary = economy.RECIPES[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 64)
+        button.custom_minimum_size = Vector2(0, 78)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         var needs_text := []
         for reagent_id in recipe["needs"]:
@@ -283,6 +283,8 @@ func _build_ui() -> void:
     bestiary_panel.set_script(load("res://scripts/bestiary.gd"))
     add_child(bestiary_panel)
     bestiary_panel.call("setup",economy)
+    bestiary_panel.summon_selection_confirmed.connect(_on_summon_selection_confirmed)
+    bestiary_panel.summon_selection_cancelled.connect(_on_summon_selection_cancelled)
     bestiary_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     bestiary_panel.visible = false
     toast_label = Label.new()
@@ -622,12 +624,23 @@ func _refresh_economy() -> void:
         var ingredients: Array[String] = []
         for reagent in needs:
             ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"], int(economy.inventory[reagent]), int(needs[reagent])])
-        button.text = "%s  %s\n%s  •  %ds  •  POWER %d" % [
+        var sacrifice_text := "SACRIFICE: NONE"
+        var requirements: Dictionary = economy.summon_requirements(id)
+        if not requirements.is_empty():
+            var sacrifice_parts: Array[String] = []
+            for species_id in requirements:
+                sacrifice_parts.append("%d %s (%d available)" % [
+                    int(requirements[species_id]),
+                    economy.RECIPES[species_id]["name"],
+                    economy.eligible_specimen_count(species_id)
+                ])
+            sacrifice_text = "SACRIFICE: " + ", ".join(sacrifice_parts)
+        button.text = "%s  %s\n%s\n%s  •  %ds  •  POWER %d" % [
             {"vhor_keth":"◈","omm_raal":"✧","thul_vess":"✹"}[id],
-            recipe["name"], ", ".join(ingredients), int(recipe["seconds"]), int(recipe["power"])
+            recipe["name"], ", ".join(ingredients), sacrifice_text, int(recipe["seconds"]), int(recipe["power"])
         ]
-        button.disabled = not economy.can_synthesize(id)
-        button.tooltip_text = "Base power %d • %.0fs" % [int(recipe["power"]), economy.synthesis_duration(id)]
+        button.disabled = not economy.can_prepare_synthesis(id)
+        button.tooltip_text = "Select the exact specimen(s) to sacrifice before synthesis. Base power %d • %.0fs" % [int(recipe["power"]), economy.synthesis_duration(id)]
 
     _refresh_machine_states()
 
@@ -730,11 +743,48 @@ func _show_feedback(message: String, color: Color = GOLD) -> void:
     toast_remaining = 2.2
 
 func _start_synthesis(id:String) -> void:
-    if economy.start_synthesis(id):
+    if not economy.can_prepare_synthesis(id):
+        _show_feedback(_synthesis_block_reason(id), Color("ed8a8a"))
+        return
+    var requirements: Dictionary = economy.summon_requirements(id)
+    if not requirements.is_empty():
+        bestiary_panel.call("begin_summon_selection", id)
+        return
+    if economy.start_synthesis(id, []):
         _show_feedback("SYNTHESIS STARTED  •  %s" % economy.RECIPES[id]["name"], GOLD)
         _refresh_economy()
     else:
-        _show_feedback("NOT ENOUGH REAGENTS OR CHAMBER BUSY", Color("ed8a8a"))
+        _show_feedback("SYNTHESIS COULD NOT START", Color("ed8a8a"))
+
+func _on_summon_selection_confirmed(target_species: String, selected_uids: Array) -> void:
+    if economy.start_synthesis(target_species, selected_uids):
+        _show_feedback("SACRIFICE ACCEPTED  •  SYNTHESIS STARTED", GOLD)
+        _refresh_economy()
+    else:
+        _show_feedback("SACRIFICE OR REAGENTS NO LONGER VALID", Color("ed8a8a"))
+        _refresh_economy()
+
+func _on_summon_selection_cancelled() -> void:
+    pass
+
+func _synthesis_block_reason(id: String) -> String:
+    if economy.synthesis_id != "":
+        return "SYNTHESIS CHAMBER IS BUSY"
+    if not economy.is_species_unlocked(id):
+        return "SPECIES NOT DISCOVERED YET"
+    if not economy.can_receive_specimen(id):
+        return "STORAGE FULL  •  UNLOCK AN EXTRA BESTIARY SLOT"
+    var needs: Dictionary = economy.RECIPES[id]["needs"]
+    for reagent in needs:
+        if int(economy.inventory.get(reagent, 0)) < int(needs[reagent]):
+            return "NOT ENOUGH REAGENTS"
+    var requirements: Dictionary = economy.summon_requirements(id)
+    for species_id in requirements:
+        if economy.eligible_specimen_count(species_id) < int(requirements[species_id]):
+            return "NEED %d UNASSIGNED %s IN THE BESTIARY" % [
+                int(requirements[species_id]), economy.RECIPES[species_id]["name"]
+            ]
+    return "SYNTHESIS NOT AVAILABLE"
 
 func _start_refining(id:String) -> void:
     if economy.start_refining(id):
