@@ -126,9 +126,27 @@ func refresh() -> void:
                     first = specimen
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
         var card := _make_card(meta["color"])
-        _add_card_label(card, "%s   %s" % [meta["symbol"], first.get("name", "UNKNOWN")], 19, meta["color"], true)
+        var art := PanelContainer.new()
+        art.custom_minimum_size = Vector2(0, 76)
+        var art_style := StyleBoxFlat.new()
+        art_style.bg_color = Color("111923")
+        art_style.border_color = meta["color"].darkened(0.2)
+        art_style.set_border_width_all(1)
+        art_style.set_corner_radius_all(5)
+        art.add_theme_stylebox_override("panel", art_style)
+        card.add_child(art)
+        var sigil := Label.new()
+        sigil.text = meta["symbol"]
+        sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        sigil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        sigil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        sigil.add_theme_font_size_override("font_size", 42)
+        sigil.add_theme_color_override("font_color", meta["color"])
+        art.add_child(sigil)
+        _add_card_label(card, str(first.get("name", "UNKNOWN")).to_upper(), 19, meta["color"], true)
         _add_card_label(card, str(meta["description"]), 12, Color("c9bfd4"))
-        _add_card_label(card, "SPECIMENS: %d   •   BEST POWER: %d" % [count, best_power], 12, Color("f0dfb8"), true)
+        _add_card_label(card, "DISCOVERED  •  %d SPECIMENS" % count, 12, Color("f0dfb8"), true)
+        _add_card_label(card, "BEST POWER: %d" % best_power, 13, Color("f0dfb8"), true)
 
     if discovered_count == 0:
         _add_card_label(listing, "No creatures discovered yet. Synthesize Vhor'Keth to begin your collection.", 13, Color("c9bfd4"))
