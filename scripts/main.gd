@@ -245,7 +245,7 @@ func _build_ui() -> void:
         var button := Button.new()
         button.custom_minimum_size = Vector2(0, 58)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        button.text = "%s  %s\\n%d ESS  •  %ds per unit" % [reagent_icons[id], recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
+        button.text = "%s  %s\n%d ESS  •  %ds per unit" % [reagent_icons[id], recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
         button.tooltip_text = "%s • %ds to refine" % [recipe["name"], int(recipe["seconds"])]
         _style_choice_button(button, {"void_ichor":Color("c83d58"), "sepulchral_salts":Color("a879d6"), "astral_residue":Color("55cde0")}[id])
         button.pressed.connect(_start_refining.bind(id))
@@ -270,7 +270,7 @@ func _build_ui() -> void:
         var needs_text := []
         for reagent_id in recipe["needs"]:
             needs_text.append("%d %s" % [int(recipe["needs"][reagent_id]), economy.REAGENTS[reagent_id]["name"]])
-        button.text = "%s  %s\\n%s  •  %ds  •  POWER %d" % [species_icons[id], recipe["name"], " + ".join(needs_text), int(recipe["seconds"]), int(recipe["power"])]
+        button.text = "%s  %s\n%s  •  %ds  •  POWER %d" % [species_icons[id], recipe["name"], " + ".join(needs_text), int(recipe["seconds"]), int(recipe["power"])]
         button.tooltip_text = "Base power %d" % int(recipe["power"])
         _style_choice_button(button, species_colors[id])
         button.pressed.connect(_start_synthesis.bind(id))
@@ -586,11 +586,11 @@ func _refresh_economy() -> void:
         var unlocked: bool = economy.is_reagent_unlocked(id)
         button.disabled = not economy.can_refine(id)
         if not unlocked:
-            button.text = "✧  ASTRAL RESIDUE\\nLOCKED  •  Discover Vhor'Keth"
+            button.text = "✧  ASTRAL RESIDUE\nLOCKED  •  Discover Vhor'Keth"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
         else:
             var reagent_icons := {"void_ichor":"✥", "sepulchral_salts":"❖", "astral_residue":"✧"}
-            button.text = "%s  %s\\nOWNED: %d  •  COST: %d ESS  •  %ds" % [
+            button.text = "%s  %s\nOWNED: %d  •  COST: %d ESS  •  %ds" % [
                 reagent_icons[id], economy.REAGENTS[id]["name"],
                 int(economy.inventory[id]), int(economy.REAGENTS[id]["cost"]), int(economy.REAGENTS[id]["seconds"])
             ]
@@ -614,7 +614,7 @@ func _refresh_economy() -> void:
         var recipe: Dictionary = economy.RECIPES[id]
         if not economy.is_species_unlocked(id):
             var unlock_text := "Discover Vhor'Keth" if id == "omm_raal" else "Discover Omm'Raal"
-            button.text = "%s  %s\\nLOCKED  •  %s" % [{"vhor_keth":"◈","omm_raal":"✧","thul_vess":"✹"}[id], recipe["name"], unlock_text]
+            button.text = "%s  %s\nLOCKED  •  %s" % [{"vhor_keth":"◈","omm_raal":"✧","thul_vess":"✹"}[id], recipe["name"], unlock_text]
             button.tooltip_text = "Discover %s to unlock this synthesis." % unlock_text
             button.disabled = true
             continue
@@ -622,7 +622,7 @@ func _refresh_economy() -> void:
         var ingredients: Array[String] = []
         for reagent in needs:
             ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"], int(economy.inventory[reagent]), int(needs[reagent])])
-        button.text = "%s  %s\\n%s  •  %ds  •  POWER %d" % [
+        button.text = "%s  %s\n%s  •  %ds  •  POWER %d" % [
             {"vhor_keth":"◈","omm_raal":"✧","thul_vess":"✹"}[id],
             recipe["name"], ", ".join(ingredients), int(recipe["seconds"]), int(recipe["power"])
         ]
