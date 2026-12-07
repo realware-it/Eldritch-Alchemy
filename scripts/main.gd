@@ -45,6 +45,7 @@ var discovery_name_label: Label
 var discovery_meta_label: Label
 var discovery_trait_label: Label
 var discovery_reward_label: Label
+var discovery_eyebrow_label: Label
 var discovery_particles: CPUParticles2D
 var dev_panel: HBoxContainer
 var dev_reset_dialog: ConfirmationDialog
@@ -356,8 +357,8 @@ func _build_discovery_overlay() -> void:
     card_content.add_theme_constant_override("separation", 10)
     discovery_card.add_child(card_content)
 
-    var eyebrow := _add_text(card_content, "✦  FIRST DISCOVERY  ✦", 13, GOLD, true)
-    eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_eyebrow_label = _add_text(card_content, "✦  SPECIMEN MANIFESTED  ✦", 13, GOLD, true)
+    discovery_eyebrow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
     var art := PanelContainer.new()
     art.custom_minimum_size = Vector2(0, 160)
@@ -551,8 +552,8 @@ func _run_game_tick() -> void:
         elif was_synthesizing == "thul_vess":
             synthesis_burst_color = Color("e47783")
         world.call("play_completion_burst", "Tank", synthesis_burst_color)
-        if first_discovery and not economy.specimens.is_empty():
-            _show_discovery(economy.specimens.back())
+        if not economy.specimens.is_empty():
+            _show_discovery(economy.specimens.back(), first_discovery)
         else:
             _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
         if bestiary_panel.visible:
@@ -698,47 +699,66 @@ func _open_bestiary() -> void:
         return
     bestiary_panel.call("open_bestiary")
 
-func _show_discovery(specimen: Dictionary) -> void:
+func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void:
     var species := str(specimen.get("species", "vhor_keth"))
-    var accent := Color("69e5d0")
+    var species_accent := Color("69e5d0")
     var symbol := "◈"
     var knowledge_reward := 10
     match species:
         "omm_raal":
-            accent = Color("b58bea")
+            species_accent = Color("b58bea")
             symbol = "✧"
             knowledge_reward = 15
         "thul_vess":
-            accent = Color("e47783")
+            species_accent = Color("e47783")
             symbol = "✹"
             knowledge_reward = 25
 
+    var rarity := str(specimen.get("rarity", "Common"))
+    var rarity_accent := Color("c9c4d2")
+    match rarity:
+        "Uncommon":
+            rarity_accent = Color("79d99a")
+        "Rare":
+            rarity_accent = Color("68b9f0")
+        "Legendary":
+            rarity_accent = Color("f2bd61")
+
+    discovery_eyebrow_label.text = "✦  FIRST DISCOVERY  ✦" if first_discovery else "✦  SPECIMEN MANIFESTED  ✦"
+    discovery_eyebrow_label.add_theme_color_override("font_color", GOLD if first_discovery else species_accent)
     discovery_name_label.text = str(specimen.get("name", "UNKNOWN")).to_upper()
     discovery_symbol_label.text = symbol
-    discovery_symbol_label.add_theme_color_override("font_color", accent)
-    discovery_meta_label.text = "%s  •  POWER %d" % [
-        str(specimen.get("rarity", "COMMON")).to_upper(),
-        int(specimen.get("power", 0))
-    ]
+    discovery_symbol_label.add_theme_color_override("font_color", species_accent)
+    discovery_meta_label.text = "%s  •  POWER %d" % [rarity.to_upper(), int(specimen.get("power", 0))]
+    discovery_meta_label.add_theme_color_override("font_color", rarity_accent)
     discovery_trait_label.text = "TRAIT: " + str(specimen.get("trait", "UNKNOWN")).to_upper()
-    discovery_reward_label.text = "+%d FORBIDDEN KNOWLEDGE" % knowledge_reward
+    discovery_reward_label.text = "+%d FORBIDDEN KNOWLEDGE" % knowledge_reward if first_discovery else "SPECIMEN ADDED TO COLLECTION"
+    discovery_reward_label.add_theme_color_override("font_color", GOLD if first_discovery else species_accent)
 
     var style := discovery_card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-    style.border_color = accent
+    style.border_color = rarity_accent
+    style.set_border_width_all(3 if rarity == "Legendary" else 2)
     discovery_card.add_theme_stylebox_override("panel", style)
 
     discovery_overlay.visible = true
     discovery_overlay.modulate.a = 0.0
-    discovery_card.scale = Vector2(0.84, 0.84)
-    discovery_card.pivot_offset = Vector2(155, 210)
-    discovery_particles.color = accent
+    discovery_card.scale = Vector2(0.78, 0.78)
+    discovery_card.rotation = deg_to_rad(-3.0 if rarity == "Legendary" else -1.5)
+    discovery_card.pivot_offset = discovery_card.size * 0.5
+    discovery_symbol_label.scale = Vector2(0.55, 0.55)
+    discovery_symbol_label.rotation = deg_to_rad(-18.0)
+    discovery_particles.color = rarity_accent
+    discovery_particles.amount = 110 if rarity == "Legendary" else (88 if rarity == "Rare" else 72)
     discovery_particles.position = get_viewport_rect().size * 0.5
     discovery_particles.emitting = false
     discovery_particles.restart()
 
-    var tween := create_tween().set_parallel(true)
-    tween.tween_property(discovery_overlay, "modulate:a", 1.0, 0.22)
-    tween.tween_property(discovery_card, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    var reveal := create_tween().set_parallel(true)
+    reveal.tween_property(discovery_overlay, "modulate:a", 1.0, 0.24)
+    reveal.tween_property(discovery_card, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    reveal.tween_property(discovery_card, "rotation", 0.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    reveal.tween_property(discovery_symbol_label, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+    reveal.tween_property(discovery_symbol_label, "rotation", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     discovery_particles.emitting = true
 
 
