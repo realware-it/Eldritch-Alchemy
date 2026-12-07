@@ -415,20 +415,20 @@ func load_game() -> void:
     var saved_discoveries: Variant = data.get("discovered_species", [])
     discovered_species.clear()
     if saved_discoveries is Array:
-        for species_id in saved_discoveries:
-            if RECIPES.has(str(species_id)) and not discovered_species.has(str(species_id)):
-                discovered_species.append(str(species_id))
+        for saved_species_id in saved_discoveries:
+            if RECIPES.has(str(saved_species_id)) and not discovered_species.has(str(saved_species_id)):
+                discovered_species.append(str(saved_species_id))
     for specimen in specimens:
-        var species_id := str(specimen.get("species", ""))
-        if RECIPES.has(species_id) and not discovered_species.has(species_id):
-            discovered_species.append(species_id)
+        var specimen_species_id := str(specimen.get("species", ""))
+        if RECIPES.has(specimen_species_id) and not discovered_species.has(specimen_species_id):
+            discovered_species.append(specimen_species_id)
     var saved_storage: Variant = data.get("specimen_storage", {})
     specimen_storage = {"vhor_keth":BASE_SPECIMEN_CAPACITY, "omm_raal":BASE_SPECIMEN_CAPACITY, "thul_vess":BASE_SPECIMEN_CAPACITY}
     if saved_storage is Dictionary:
-        for species_id in specimen_storage:
-            specimen_storage[species_id] = clampi(int(saved_storage.get(species_id, BASE_SPECIMEN_CAPACITY)), BASE_SPECIMEN_CAPACITY, MAX_SPECIMEN_CAPACITY)
-    for species_id in specimen_storage:
-        specimen_storage[species_id] = maxi(int(specimen_storage[species_id]), specimen_count(species_id))
+        for storage_species_id in specimen_storage:
+            specimen_storage[storage_species_id] = clampi(int(saved_storage.get(storage_species_id, BASE_SPECIMEN_CAPACITY)), BASE_SPECIMEN_CAPACITY, MAX_SPECIMEN_CAPACITY)
+    for count_species_id in specimen_storage:
+        specimen_storage[count_species_id] = maxi(int(specimen_storage[count_species_id]), specimen_count(count_species_id))
     refining_id = str(data.get("refining_id", ""))
     if not REAGENTS.has(refining_id) or not is_reagent_unlocked(refining_id):
         refining_id = ""
