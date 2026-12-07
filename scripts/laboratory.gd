@@ -168,6 +168,15 @@ func select_machine(value:String) -> void:
         var mat: ShaderMaterial = sprite.material
         mat.set_shader_parameter("selected",kind == selected)
 
+func set_machine_activity(kind: String, active: bool, activity_color: Color, completion: float = 0.0) -> void:
+    if not sprite_nodes.has(kind):
+        return
+    var sprite: Sprite2D = sprite_nodes[kind]
+    var mat: ShaderMaterial = sprite.material
+    mat.set_shader_parameter("activity", 1.0 if active else 0.0)
+    mat.set_shader_parameter("activity_color", activity_color)
+    mat.set_shader_parameter("completion", clampf(completion, 0.0, 1.0))
+
 func _process(delta:float) -> void:
     total_time += delta
     queue_redraw()
