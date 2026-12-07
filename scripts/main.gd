@@ -34,6 +34,14 @@ var synthesis_controls: Array[Control] = []
 var ui_elapsed := 0.0
 var toast_label: Label
 var toast_remaining := 0.0
+var discovery_overlay: Control
+var discovery_card: PanelContainer
+var discovery_symbol_label: Label
+var discovery_name_label: Label
+var discovery_meta_label: Label
+var discovery_trait_label: Label
+var discovery_reward_label: Label
+var discovery_particles: CPUParticles2D
 var machine_completion_flash: Dictionary = {"Extractor": 0.0, "Tank": 0.0}
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
@@ -216,6 +224,102 @@ func _build_ui() -> void:
     toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     toast_label.visible = false
     add_child(toast_label)
+    _build_discovery_overlay()
+
+
+func _build_discovery_overlay() -> void:
+    discovery_overlay = Control.new()
+    discovery_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    discovery_overlay.visible = false
+    discovery_overlay.z_index = 100
+    add_child(discovery_overlay)
+
+    var shade := ColorRect.new()
+    shade.color = Color(0.025, 0.018, 0.055, 0.94)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.mouse_filter = Control.MOUSE_FILTER_STOP
+    discovery_overlay.add_child(shade)
+
+    discovery_particles = CPUParticles2D.new()
+    discovery_particles.position = get_viewport_rect().size * 0.5
+    discovery_particles.amount = 72
+    discovery_particles.lifetime = 1.35
+    discovery_particles.one_shot = true
+    discovery_particles.explosiveness = 0.96
+    discovery_particles.direction = Vector2(0, -1)
+    discovery_particles.spread = 180.0
+    discovery_particles.gravity = Vector2(0, 18)
+    discovery_particles.initial_velocity_min = 45.0
+    discovery_particles.initial_velocity_max = 155.0
+    discovery_particles.scale_amount_min = 1.2
+    discovery_particles.scale_amount_max = 3.2
+    discovery_particles.emitting = false
+    discovery_overlay.add_child(discovery_particles)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    discovery_overlay.add_child(center)
+
+    discovery_card = PanelContainer.new()
+    discovery_card.custom_minimum_size = Vector2(310, 420)
+    discovery_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    discovery_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    var card_style := StyleBoxFlat.new()
+    card_style.bg_color = Color("191827")
+    card_style.border_color = Color("63d6c6")
+    card_style.set_border_width_all(3)
+    card_style.set_corner_radius_all(8)
+    card_style.set_content_margin_all(18)
+    discovery_card.add_theme_stylebox_override("panel", card_style)
+    center.add_child(discovery_card)
+
+    var card_content := VBoxContainer.new()
+    card_content.add_theme_constant_override("separation", 10)
+    discovery_card.add_child(card_content)
+
+    var eyebrow := _add_text(card_content, "✦  FIRST DISCOVERY  ✦", 13, GOLD, true)
+    eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+    var art := PanelContainer.new()
+    art.custom_minimum_size = Vector2(0, 160)
+    var art_style := StyleBoxFlat.new()
+    art_style.bg_color = Color("101b27")
+    art_style.border_color = Color("397c83")
+    art_style.set_border_width_all(1)
+    art_style.set_corner_radius_all(5)
+    art.add_theme_stylebox_override("panel", art_style)
+    card_content.add_child(art)
+
+    discovery_symbol_label = _add_text(art, "◈", 76, Color("69e5d0"), true)
+    discovery_symbol_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    discovery_symbol_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_symbol_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+    discovery_name_label = _add_text(card_content, "VHOR'KETH", 25, GOLD, true)
+    discovery_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_meta_label = _add_text(card_content, "COMMON  •  POWER 12", 14, Color("d8d0e5"), true)
+    discovery_meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_trait_label = _add_text(card_content, "TRAIT: VOID RESONANCE", 13, Color("9fe6d7"))
+    discovery_trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_reward_label = _add_text(card_content, "+10 FORBIDDEN KNOWLEDGE", 13, GOLD, true)
+    discovery_reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+    var actions := HBoxContainer.new()
+    actions.add_theme_constant_override("separation", 8)
+    card_content.add_child(actions)
+    var continue_button := Button.new()
+    continue_button.text = "CONTINUE"
+    continue_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    continue_button.pressed.connect(_close_discovery)
+    actions.add_child(continue_button)
+    var book_button := Button.new()
+    book_button.text = "BESTIARY"
+    book_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    book_button.pressed.connect(func():
+        _close_discovery()
+        _open_bestiary()
+    )
+    actions.add_child(book_button)
 
 
 func _create_progress_bar(fill_color: Color) -> ProgressBar:
@@ -299,6 +403,7 @@ func _handle_canvas_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
     var was_refining: String = economy.refining_id
     var was_synthesizing: String = economy.synthesis_id
+    var first_discovery := was_synthesizing != "" and not economy.has_discovered(was_synthesizing)
     economy.tick(delta)
     if was_refining != "" and economy.refining_id == "":
         machine_completion_flash["Extractor"] = 1.0
@@ -307,7 +412,10 @@ func _process(delta: float) -> void:
             bestiary_panel.call("refresh")
     if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
         machine_completion_flash["Tank"] = 1.0
-        _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
+        if first_discovery and not economy.specimens.is_empty():
+            _show_discovery(economy.specimens.back())
+        else:
+            _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
         if bestiary_panel.visible:
             bestiary_panel.call("refresh")
     for machine_id in machine_completion_flash:
@@ -414,6 +522,58 @@ func _refresh_machine_states() -> void:
 
 func _open_bestiary() -> void:
     bestiary_panel.call("open_bestiary")
+
+func _show_discovery(specimen: Dictionary) -> void:
+    var species := str(specimen.get("species", "vhor_keth"))
+    var accent := Color("69e5d0")
+    var symbol := "◈"
+    var knowledge_reward := 10
+    match species:
+        "omm_raal":
+            accent = Color("b58bea")
+            symbol = "✧"
+            knowledge_reward = 15
+        "thul_vess":
+            accent = Color("e47783")
+            symbol = "✹"
+            knowledge_reward = 25
+
+    discovery_name_label.text = str(specimen.get("name", "UNKNOWN")).to_upper()
+    discovery_symbol_label.text = symbol
+    discovery_symbol_label.add_theme_color_override("font_color", accent)
+    discovery_meta_label.text = "%s  •  POWER %d" % [
+        str(specimen.get("rarity", "COMMON")).to_upper(),
+        int(specimen.get("power", 0))
+    ]
+    discovery_trait_label.text = "TRAIT: " + str(specimen.get("trait", "UNKNOWN")).to_upper()
+    discovery_reward_label.text = "+%d FORBIDDEN KNOWLEDGE" % knowledge_reward
+
+    var style := discovery_card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+    style.border_color = accent
+    discovery_card.add_theme_stylebox_override("panel", style)
+
+    discovery_overlay.visible = true
+    discovery_overlay.modulate.a = 0.0
+    discovery_card.scale = Vector2(0.84, 0.84)
+    discovery_card.pivot_offset = Vector2(155, 210)
+    discovery_particles.color = accent
+    discovery_particles.position = get_viewport_rect().size * 0.5
+    discovery_particles.emitting = false
+    discovery_particles.restart()
+
+    var tween := create_tween().set_parallel(true)
+    tween.tween_property(discovery_overlay, "modulate:a", 1.0, 0.22)
+    tween.tween_property(discovery_card, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    discovery_particles.emitting = true
+
+
+func _close_discovery() -> void:
+    if discovery_overlay == null:
+        return
+    var tween := create_tween()
+    tween.tween_property(discovery_overlay, "modulate:a", 0.0, 0.18)
+    tween.tween_callback(func(): discovery_overlay.visible = false)
+
 
 func _show_feedback(message: String, color: Color = GOLD) -> void:
     if toast_label == null:
