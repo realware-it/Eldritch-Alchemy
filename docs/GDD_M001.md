@@ -65,9 +65,9 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 - Refinery progress bar with reagent-specific colors: Void Ichor crimson, Sepulchral Salts amethyst, Astral Residue cyan.
 - Synthesis Chamber progress bar with remaining-time label.
 
-### Next five visual improvements
-1. Machine activity states: idle/working/complete lighting and animated glow for Reactor, Refinery and Synthesis Chamber.
-2. Refining feedback: reagent-colored particles, brief completion flash and a small reagent icon/count animation.
+### Visual improvements
+1. **Machine activity states — implemented:** Reactor has a continuous green activity glow; Refinery glows crimson while refining; Synthesis Chamber glows violet while synthesizing. Refinery and synthesis completion trigger a short colored flash. The Grimoire remains dormant.
+2. Refining feedback: reagent-colored particles and a small reagent icon/count animation.
 3. Synthesis sequence: pulsing chamber, rotating runes and a short specimen reveal animation with rarity-colored frame.
 4. Resource HUD: compact animated Essence counter, reagent inventory chips and clear affordability states on recipe buttons.
 5. Laboratory atmosphere: subtle ambient particles, animated emissive details and restrained parallax/depth layers that preserve the continuous floor.
