@@ -1,6 +1,5 @@
 extends Node2D
 
-const LAYOUT_SAVE_PATH := "user://eldritch_lab_layout.json"
 const TILE_W := 94.0
 const TILE_H := 47.0
 var machines: Array = []
@@ -10,9 +9,6 @@ var sprite_nodes: Dictionary = {}
 const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
 const LAB_BACKGROUND: Texture2D = preload("res://assets/lab/bg_lab.png")
 var background_sprite: Sprite2D
-var dragging_machine := ""
-var drag_grab_offset := Vector2.ZERO
-var saved_machine_positions: Dictionary = {}
 const SPRITES := {
     "Reactor": preload("res://assets/machines/primordial_reactor.png"),
     "Extractor": preload("res://assets/machines/essence_refinery.png"),
@@ -21,11 +17,12 @@ const SPRITES := {
 }
 const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
 
-# Manual per-machine position adjustments, editable from the Laboratory Inspector.
-@export var reactor_offset := Vector2.ZERO
-@export var refinery_offset := Vector2.ZERO
-@export var synthesis_offset := Vector2.ZERO
-@export var grimoire_offset := Vector2.ZERO
+# Machine placement is controlled only by these code-defined offsets and the
+# cell coordinates in main.gd. Machines cannot be moved during gameplay.
+var reactor_offset := Vector2.ZERO
+var refinery_offset := Vector2.ZERO
+var synthesis_offset := Vector2.ZERO
+var grimoire_offset := Vector2.ZERO
 
 func _machine_offset(kind: String) -> Vector2:
     match kind:
@@ -39,50 +36,8 @@ func _machine_position(kind: String, cell: Vector2i) -> Vector2:
     return iso(cell) + _machine_offset(kind)
 
 func _ready() -> void:
-    _load_machine_layout()
     _setup_background()
     queue_redraw()
-
-func _load_machine_layout() -> void:
-    if not FileAccess.file_exists(LAYOUT_SAVE_PATH):
-        return
-    var file := FileAccess.open(LAYOUT_SAVE_PATH, FileAccess.READ)
-    if file == null:
-        return
-    var parsed: Variant = JSON.parse_string(file.get_as_text())
-    if not (parsed is Dictionary):
-        return
-    var data: Dictionary = parsed
-    # Version 2 stores each machine's final world position, avoiding offset
-    # recalculation and cumulative drift when the project is reopened.
-    var positions: Variant = data.get("positions", {})
-    if positions is Dictionary:
-        saved_machine_positions = positions
-    # Backward compatibility with the previous offset-based save format.
-    reactor_offset = _read_layout_offset(data, "Reactor", reactor_offset)
-    refinery_offset = _read_layout_offset(data, "Extractor", refinery_offset)
-    synthesis_offset = _read_layout_offset(data, "Tank", synthesis_offset)
-    grimoire_offset = _read_layout_offset(data, "Grimoire", grimoire_offset)
-
-func _read_layout_offset(data: Dictionary, key: String, fallback: Vector2) -> Vector2:
-    var value: Variant = data.get(key, [])
-    if value is Array and value.size() == 2:
-        return Vector2(float(value[0]), float(value[1]))
-    return fallback
-
-func _save_machine_layout() -> void:
-    var file := FileAccess.open(LAYOUT_SAVE_PATH, FileAccess.WRITE)
-    if file == null:
-        push_warning("Unable to save laboratory layout: " + LAYOUT_SAVE_PATH)
-        return
-    var positions := {}
-    for kind in sprite_nodes:
-        var sprite: Sprite2D = sprite_nodes[kind]
-        positions[kind] = [sprite.position.x, sprite.position.y]
-    file.store_string(JSON.stringify({
-        "version": 2,
-        "positions": positions
-    }))
 
 func _setup_background() -> void:
     background_sprite = Sprite2D.new()
@@ -120,12 +75,7 @@ func set_machines(value:Array) -> void:
         sprite.texture = texture
         sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
         sprite.scale = Vector2(scale_factor,scale_factor)
-        var default_position := _machine_position(kind, item["cell"]) + Vector2(0,15.0-h*0.5)
-        var saved_position: Variant = saved_machine_positions.get(kind, [])
-        if saved_position is Array and saved_position.size() == 2:
-            sprite.position = Vector2(float(saved_position[0]), float(saved_position[1]))
-        else:
-            sprite.position = default_position
+        sprite.position = _machine_position(kind, item["cell"]) + Vector2(0,15.0-h*0.5)
         var mat := ShaderMaterial.new()
         mat.shader = OUTLINE_SHADER
         mat.set_shader_parameter("selected",kind == selected)
@@ -133,36 +83,8 @@ func set_machines(value:Array) -> void:
         sprite.material = mat
         add_child(sprite)
         sprite_nodes[kind] = sprite
-    # Migrate legacy offset saves to absolute version-2 positions immediately.
-    _save_machine_layout()
     queue_redraw()
 
-
-func begin_machine_drag(kind: String, world_pos: Vector2) -> bool:
-    if not sprite_nodes.has(kind):
-        return false
-    dragging_machine = kind
-    var sprite: Sprite2D = sprite_nodes[kind]
-    drag_grab_offset = sprite.position - world_pos
-    return true
-
-func drag_machine_to(world_pos: Vector2) -> void:
-    if dragging_machine == "" or not sprite_nodes.has(dragging_machine):
-        return
-    var sprite: Sprite2D = sprite_nodes[dragging_machine]
-    sprite.position = world_pos + drag_grab_offset
-    # Save the final sprite coordinates directly. Do not recalculate offsets:
-    # this prevents position drift between sessions.
-    _save_machine_layout()
-
-func end_machine_drag() -> void:
-    if dragging_machine != "":
-        _save_machine_layout()
-    dragging_machine = ""
-
-func _notification(what: int) -> void:
-    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
-        _save_machine_layout()
 
 func _selection_color(kind:String) -> Color:
     match kind:
@@ -206,11 +128,7 @@ func machine_at(p:Vector2)->String:
         var h: float = SPRITE_HEIGHTS[kind]
         var w: float = h * float(texture.get_width()) / maxf(1.0, float(texture.get_height()))
         var origin: Vector2
-        if sprite_nodes.has(kind):
-            var sprite: Sprite2D = sprite_nodes[kind]
-            origin = sprite.position - Vector2(0, 15.0 - h * 0.5)
-        else:
-            origin = _machine_position(kind, m["cell"])
+        origin = _machine_position(kind, m["cell"])
         var rect := Rect2(origin + Vector2(-w * 0.5, -h + 15.0), Vector2(w,h))
         if rect.has_point(p):
             return kind
