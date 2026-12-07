@@ -59,3 +59,25 @@ M001-F: balance, bugs, mobile portrait layout and stable slice.
 
 ## Open validation
 Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests.
+## M001-F visual development plan
+
+### Implemented in current pass
+- Refinery progress bar with reagent-specific colors: Void Ichor crimson, Sepulchral Salts amethyst, Astral Residue cyan.
+- Synthesis Chamber progress bar with remaining-time label.
+
+### Next five visual improvements
+1. Machine activity states: idle/working/complete lighting and animated glow for Reactor, Refinery and Synthesis Chamber.
+2. Refining feedback: reagent-colored particles, brief completion flash and a small reagent icon/count animation.
+3. Synthesis sequence: pulsing chamber, rotating runes and a short specimen reveal animation with rarity-colored frame.
+4. Resource HUD: compact animated Essence counter, reagent inventory chips and clear affordability states on recipe buttons.
+5. Laboratory atmosphere: subtle ambient particles, animated emissive details and restrained parallax/depth layers that preserve the continuous floor.
+
+### Development roadmap after M001-F
+- F1 — Interaction readability: progress bars, machine states, button feedback and error states.
+- F2 — Motion and sound: machine animations, refining/synthesis effects, UI transitions and restrained audio cues.
+- F3 — Visual hierarchy: resource HUD, machine panel consistency, rarity presentation and responsive portrait layout.
+- F4 — Economy validation: costs, production/refining throughput, synthesis pacing, offline completion and save/load regression.
+- F5 — Vertical-slice checkpoint: test all three species, rarity rolls, resonance, window sizing and a complete 60–120 minute progression loop.
+- M002 — Research layer: activate the Grimoire Abstractor as a Knowledge/research system only after the M001 slice is stable.
+
+Implementation rule: each milestone must remain playable; do not introduce combat, prestige, expeditions or extra currencies before the M001 vertical slice is validated.
