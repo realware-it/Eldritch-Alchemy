@@ -29,6 +29,8 @@ var reactor_controls: Array[Control] = []
 var refinery_controls: Array[Control] = []
 var synthesis_controls: Array[Control] = []
 var ui_elapsed := 0.0
+var toast_label: Label
+var toast_remaining := 0.0
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
     {"id":"Extractor", "name":"Essence Refinery", "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
@@ -188,6 +190,20 @@ func _build_ui() -> void:
     bestiary_panel.call("setup",economy)
     bestiary_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     bestiary_panel.visible = false
+    toast_label = Label.new()
+    toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    toast_label.add_theme_font_size_override("font_size", 15)
+    toast_label.add_theme_color_override("font_color", GOLD)
+    toast_label.add_theme_color_override("font_shadow_color", Color("000000"))
+    toast_label.add_theme_constant_override("shadow_offset_x", 1)
+    toast_label.add_theme_constant_override("shadow_offset_y", 2)
+    toast_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+    toast_label.offset_top = -54
+    toast_label.offset_bottom = -18
+    toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    toast_label.visible = false
+    add_child(toast_label)
 
 
 func _add_text(parent:Node,text_value:String,font_size:int,color:Color,bold:bool=false)->Label:
@@ -258,7 +274,18 @@ func _handle_canvas_input(event: InputEvent) -> void:
             cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
 
 func _process(delta: float) -> void:
+    var was_refining := economy.refining_id
+    var was_synthesizing := economy.synthesis_id
     economy.tick(delta)
+    if was_refining != "" and economy.refining_id == "":
+        _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
+    if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
+        _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
+    if toast_remaining > 0.0:
+        toast_remaining = maxf(0.0, toast_remaining - delta)
+        toast_label.modulate.a = clampf(toast_remaining / 0.35, 0.0, 1.0)
+        if toast_remaining == 0.0:
+            toast_label.visible = false
     ui_elapsed += delta
     if ui_elapsed >= 0.15:
         ui_elapsed = 0.0
@@ -309,17 +336,37 @@ func _refresh_economy() -> void:
 func _open_bestiary() -> void:
     bestiary_panel.call("open_bestiary")
 
+func _show_feedback(message: String, color: Color = GOLD) -> void:
+    if toast_label == null:
+        return
+    toast_label.text = message
+    toast_label.add_theme_color_override("font_color", color)
+    toast_label.modulate.a = 1.0
+    toast_label.visible = true
+    toast_remaining = 2.2
+
 func _start_synthesis(id:String) -> void:
     if economy.start_synthesis(id):
+        _show_feedback("SYNTHESIS STARTED  •  %s" % economy.RECIPES[id]["name"], GOLD)
         _refresh_economy()
+    else:
+        _show_feedback("NOT ENOUGH REAGENTS OR CHAMBER BUSY", Color("ed8a8a"))
 
 func _start_refining(id:String) -> void:
     if economy.start_refining(id):
+        _show_feedback("REFINING STARTED  •  %s" % economy.REAGENTS[id]["name"], GREEN)
         _refresh_economy()
+    elif economy.refining_id != "":
+        _show_feedback("REFINERY IS BUSY", Color("ed8a8a"))
+    else:
+        _show_feedback("NOT ENOUGH ESSENCE", Color("ed8a8a"))
 
 func _buy_upgrade() -> void:
     if economy.buy_upgrade():
+        _show_feedback("REACTOR UPGRADED  •  LEVEL %d" % economy.extractor_level, GREEN)
         _refresh_economy()
+    else:
+        _show_feedback("NOT ENOUGH ESSENCE", Color("ed8a8a"))
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST and economy != null:
