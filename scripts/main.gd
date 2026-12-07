@@ -20,6 +20,8 @@ var level_label: Label
 var upgrade_button: Button
 var offline_label: Label
 var refining_label: Label
+var refining_progress: ProgressBar
+var synthesis_progress: ProgressBar
 var refining_buttons: Dictionary = {}
 var synthesis_buttons: Dictionary = {}
 var synthesis_label: Label
@@ -163,6 +165,9 @@ func _build_ui() -> void:
         offline_label.text = "OFFLINE BONUS: +%s essence" % _format_number(economy.offline_earned)
     refining_label = _add_text(detail,"REFINERY READY",13,GREEN,true)
     refinery_controls.append(refining_label)
+    refining_progress = _create_progress_bar(Color("c83d58"))
+    detail.add_child(refining_progress)
+    refinery_controls.append(refining_progress)
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
@@ -174,6 +179,9 @@ func _build_ui() -> void:
         refinery_controls.append(button)
     synthesis_label = _add_text(detail,"SYNTHESIS READY",13,GREEN,true)
     synthesis_controls.append(synthesis_label)
+    synthesis_progress = _create_progress_bar(Color("b58ad9"))
+    detail.add_child(synthesis_progress)
+    synthesis_controls.append(synthesis_progress)
     for id in ["vhor_keth","omm_raal","thul_vess"]:
         var recipe: Dictionary = economy.RECIPES[id]
         var button := Button.new()
@@ -205,6 +213,25 @@ func _build_ui() -> void:
     toast_label.visible = false
     add_child(toast_label)
 
+
+func _create_progress_bar(fill_color: Color) -> ProgressBar:
+    var bar := ProgressBar.new()
+    bar.custom_minimum_size = Vector2(0, 14)
+    bar.min_value = 0.0
+    bar.max_value = 100.0
+    bar.value = 0.0
+    bar.show_percentage = false
+    var track := StyleBoxFlat.new()
+    track.bg_color = Color("100f18")
+    track.border_color = BORDER
+    track.set_border_width_all(1)
+    track.set_corner_radius_all(3)
+    var fill := StyleBoxFlat.new()
+    fill.bg_color = fill_color
+    fill.set_corner_radius_all(3)
+    bar.add_theme_stylebox_override("background", track)
+    bar.add_theme_stylebox_override("fill", fill)
+    return bar
 
 func _add_text(parent:Node,text_value:String,font_size:int,color:Color,bold:bool=false)->Label:
     var l := Label.new()
@@ -307,9 +334,24 @@ func _refresh_economy() -> void:
     upgrade_button.text = "UPGRADE REACTOR  (%s)" % _format_number(float(economy.upgrade_cost()))
     upgrade_button.disabled = economy.essence < economy.upgrade_cost()
     if economy.refining_id != "":
-        refining_label.text = "REFINING: %s  %.0fs" % [economy.REAGENTS[economy.refining_id]["name"],ceil(economy.refining_remaining)]
+        var refining_recipe: Dictionary = economy.REAGENTS[economy.refining_id]
+        var refining_total: float = float(refining_recipe["seconds"])
+        var refining_left: float = maxf(0.0, economy.refining_remaining)
+        refining_label.text = "REFINING: %s  %.0fs" % [refining_recipe["name"], ceil(refining_left)]
+        refining_progress.max_value = refining_total
+        refining_progress.value = clampf(refining_total - refining_left, 0.0, refining_total)
+        var refining_color := Color("c83d58")
+        if economy.refining_id == "sepulchral_salts":
+            refining_color = Color("a879d6")
+        elif economy.refining_id == "astral_residue":
+            refining_color = Color("55cde0")
+        var refining_fill := StyleBoxFlat.new()
+        refining_fill.bg_color = refining_color
+        refining_fill.set_corner_radius_all(3)
+        refining_progress.add_theme_stylebox_override("fill", refining_fill)
     else:
         refining_label.text = "REFINERY READY"
+        refining_progress.value = 0.0
     for id in refining_buttons:
         var button: Button = refining_buttons[id]
         button.disabled = economy.refining_id != "" or economy.essence < float(economy.REAGENTS[id]["cost"])
@@ -317,8 +359,14 @@ func _refresh_economy() -> void:
         button.text = "%s  x%d  |  %d ESS" % [economy.REAGENTS[id]["name"],int(economy.inventory[id]),int(economy.REAGENTS[id]["cost"])]
 
     if economy.synthesis_id != "":
-        synthesis_label.text = "SYNTHESIZING: %s  %.0fs" % [economy.RECIPES[economy.synthesis_id]["name"],ceil(economy.synthesis_remaining)]
+        var synthesis_recipe: Dictionary = economy.RECIPES[economy.synthesis_id]
+        var synthesis_total: float = float(synthesis_recipe["seconds"])
+        var synthesis_left: float = maxf(0.0, economy.synthesis_remaining)
+        synthesis_label.text = "SYNTHESIZING: %s  %.0fs" % [synthesis_recipe["name"], ceil(synthesis_left)]
+        synthesis_progress.max_value = synthesis_total
+        synthesis_progress.value = clampf(synthesis_total - synthesis_left, 0.0, synthesis_total)
     elif economy.last_result != "":
+        synthesis_progress.value = 0.0
         synthesis_label.text = "LATEST: " + economy.last_result
     else:
         synthesis_label.text = "SYNTHESIS READY"
