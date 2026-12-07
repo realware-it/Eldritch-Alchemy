@@ -75,6 +75,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 ### Implemented in current pass
 - Refinery progress bar with reagent-specific colors: Void Ichor crimson, Sepulchral Salts amethyst, Astral Residue cyan.
 - Synthesis Chamber progress bar with remaining-time label.
+- Completion particle bursts at the Refinery and Synthesis Chamber, tinted to match the refined reagent or synthesized species.
 
 ### Visual improvements
 1. **Machine activity states — implemented:** Reactor has a continuous green activity glow; Refinery glows crimson while refining; Synthesis Chamber glows violet while synthesizing. Refinery and synthesis completion trigger a short colored flash. The Grimoire remains dormant.
