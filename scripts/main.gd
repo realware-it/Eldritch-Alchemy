@@ -533,12 +533,24 @@ func _run_game_tick() -> void:
 
     if was_refining != "" and economy.refining_id == "":
         machine_completion_flash["Extractor"] = 1.0
+        var refining_burst_color := Color("c83d58")
+        if was_refining == "sepulchral_salts":
+            refining_burst_color = Color("a879d6")
+        elif was_refining == "astral_residue":
+            refining_burst_color = Color("55cde0")
+        world.call("play_completion_burst", "Extractor", refining_burst_color)
         _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
         if bestiary_panel.visible:
             bestiary_panel.call("refresh")
 
     if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
         machine_completion_flash["Tank"] = 1.0
+        var synthesis_burst_color := Color("69d9c8")
+        if was_synthesizing == "omm_raal":
+            synthesis_burst_color = Color("b58bea")
+        elif was_synthesizing == "thul_vess":
+            synthesis_burst_color = Color("e47783")
+        world.call("play_completion_burst", "Tank", synthesis_burst_color)
         if first_discovery and not economy.specimens.is_empty():
             _show_discovery(economy.specimens.back())
         else:
