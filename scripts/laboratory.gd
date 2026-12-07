@@ -17,23 +17,9 @@ const SPRITES := {
 }
 const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
 
-# Machine placement is controlled only by these code-defined offsets and the
-# cell coordinates in main.gd. Machines cannot be moved during gameplay.
-var reactor_offset := Vector2.ZERO
-var refinery_offset := Vector2.ZERO
-var synthesis_offset := Vector2.ZERO
-var grimoire_offset := Vector2.ZERO
-
-func _machine_offset(kind: String) -> Vector2:
-    match kind:
-        "Reactor": return reactor_offset
-        "Extractor": return refinery_offset
-        "Tank": return synthesis_offset
-        "Grimoire": return grimoire_offset
-    return Vector2.ZERO
-
-func _machine_position(kind: String, cell: Vector2i) -> Vector2:
-    return iso(cell) + _machine_offset(kind)
+# Machine positions are defined centrally in main.gd.
+func _machine_position(item: Dictionary) -> Vector2:
+    return item.get("position", iso(item["cell"]))
 
 func _ready() -> void:
     _setup_background()
@@ -63,7 +49,7 @@ func set_machines(value:Array) -> void:
         node.queue_free()
     sprite_nodes.clear()
     var sorted := machines.duplicate()
-    sorted.sort_custom(func(a,b): return iso(a["cell"]).y < iso(b["cell"]).y)
+    sorted.sort_custom(func(a,b): return _machine_position(a).y < _machine_position(b).y)
     for item in sorted:
         var kind: String = item["id"]
         if not SPRITES.has(kind):
@@ -75,7 +61,7 @@ func set_machines(value:Array) -> void:
         sprite.texture = texture
         sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
         sprite.scale = Vector2(scale_factor,scale_factor)
-        sprite.position = _machine_position(kind, item["cell"]) + Vector2(0,15.0-h*0.5)
+        sprite.position = _machine_position(item) + Vector2(0,15.0-h*0.5)
         var mat := ShaderMaterial.new()
         mat.shader = OUTLINE_SHADER
         mat.set_shader_parameter("selected",kind == selected)
@@ -119,7 +105,7 @@ func iso(cell:Vector2i)->Vector2:
 
 func machine_at(p:Vector2)->String:
     var sorted := machines.duplicate()
-    sorted.sort_custom(func(a,b): return iso(a["cell"]).y > iso(b["cell"]).y)
+    sorted.sort_custom(func(a,b): return _machine_position(a).y > _machine_position(b).y)
     for m in sorted:
         var kind: String = m["id"]
         if not SPRITES.has(kind):
@@ -128,7 +114,7 @@ func machine_at(p:Vector2)->String:
         var h: float = SPRITE_HEIGHTS[kind]
         var w: float = h * float(texture.get_width()) / maxf(1.0, float(texture.get_height()))
         var origin: Vector2
-        origin = _machine_position(kind, m["cell"])
+        origin = _machine_position(m)
         var rect := Rect2(origin + Vector2(-w * 0.5, -h + 15.0), Vector2(w,h))
         if rect.has_point(p):
             return kind
