@@ -285,6 +285,7 @@ func _build_ui() -> void:
     bestiary_panel.call("setup",economy)
     bestiary_panel.summon_selection_confirmed.connect(_on_summon_selection_confirmed)
     bestiary_panel.summon_selection_cancelled.connect(_on_summon_selection_cancelled)
+    bestiary_panel.economy_changed.connect(_refresh_economy)
     bestiary_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     bestiary_panel.visible = false
     toast_label = Label.new()
