@@ -73,6 +73,8 @@ func _ready() -> void:
         tab.custom_minimum_size = Vector2(0, 34)
         tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         tab.add_theme_font_size_override("font_size", 11)
+        tab.focus_mode = Control.FOCUS_NONE
+        _style_page_tab(tab)
         tab.pressed.connect(_set_page.bind(page_id))
         page_tabs.add_child(tab)
         page_buttons[page_id] = tab
@@ -90,6 +92,37 @@ func _ready() -> void:
     listing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     listing.add_theme_constant_override("separation", 10)
     scroll.add_child(listing)
+
+func _style_page_tab(tab: Button) -> void:
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("211d2b")
+    normal.border_color = Color("594b65")
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(5)
+    normal.set_content_margin_all(5)
+
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color("30283a")
+    hover.border_color = Color("a98ac0")
+
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color("3b3048")
+    pressed.border_color = Color("b58bea")
+
+    var active := normal.duplicate() as StyleBoxFlat
+    active.bg_color = Color("403348")
+    active.border_color = Color("e0bf87")
+    active.set_border_width_all(2)
+
+    tab.add_theme_stylebox_override("normal", normal)
+    tab.add_theme_stylebox_override("hover", hover)
+    tab.add_theme_stylebox_override("pressed", pressed)
+    tab.add_theme_stylebox_override("disabled", active)
+    tab.add_theme_color_override("font_color", Color("d8cde0"))
+    tab.add_theme_color_override("font_hover_color", Color("ffffff"))
+    tab.add_theme_color_override("font_pressed_color", Color("ffffff"))
+    tab.add_theme_color_override("font_disabled_color", Color("ffe4b2"))
+
 
 func open_bestiary() -> void:
     _clear_selection_mode()
@@ -212,48 +245,90 @@ func refresh() -> void:
 
 
 func _refresh_bestiary_page() -> void:
-    _make_section_title("SPECIES RECORDS  •  DISCOVERIES ARE PERMANENT")
-    for species_id in SPECIES_ORDER:
-        var meta: Dictionary = SPECIES_META[species_id]
+    _make_section_title("SPECIES ARCHIVE  •  DISCOVERIES ARE PERMANENT")
+    for record_index in range(SPECIES_ORDER.size()):
+        var species_id: String = SPECIES_ORDER[record_index]
         var discovered: bool = economy.has_discovered(species_id)
-        var accent: Color = meta["color"] if discovered else Color("625d6b")
         var count: int = int(economy.specimen_count(species_id))
         var best_power: int = 0
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
+        _make_creature_record_card(species_id, discovered, count, best_power, record_index + 1)
 
-        var card: VBoxContainer = _make_card(accent)
-        var art := PanelContainer.new()
-        art.custom_minimum_size = Vector2(0, 104)
-        var art_style := StyleBoxFlat.new()
-        art_style.bg_color = Color("111923")
-        art_style.border_color = accent.darkened(0.2)
-        art_style.set_border_width_all(1)
-        art_style.set_corner_radius_all(5)
-        art.add_theme_stylebox_override("panel", art_style)
-        card.add_child(art)
+    _add_card_label(listing, "A discovered species remains in this archive even when every specimen has been sacrificed.", 12, Color("c9bfd4"))
 
-        var sigil := Label.new()
-        sigil.text = str(meta["symbol"]) if discovered else "?"
-        sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        sigil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-        sigil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-        sigil.add_theme_font_size_override("font_size", 52)
-        sigil.add_theme_color_override("font_color", accent)
-        art.add_child(sigil)
 
-        var creature_name: String = str(economy.RECIPES[species_id]["name"]).to_upper() if discovered else "UNKNOWN ENTITY"
-        _add_card_label(card, creature_name, 19, accent, true)
-        if discovered:
-            _add_card_label(card, str(meta["description"]), 12, Color("c9bfd4"))
-            _add_card_label(card, "SPECIMENS HELD: %d  •  BEST POWER: %d" % [count, best_power], 12, Color("f0dfb8"), true)
-            if count == 0:
-                _add_card_label(card, "All specimens have been used. This discovery remains permanently recorded.", 11, Color("a99bb5"))
-        else:
-            _add_card_label(card, "No records recovered. Discover this entity through alchemical synthesis.", 12, Color("a99bb5"))
+func _make_creature_record_card(species_id: String, discovered: bool, count: int, best_power: int, record_number: int) -> void:
+    var meta: Dictionary = SPECIES_META[species_id]
+    var accent: Color = meta["color"] if discovered else Color("625d6b")
+    var panel := PanelContainer.new()
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("201d2b")
+    panel_style.border_color = accent.darkened(0.25)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(7)
+    panel_style.set_content_margin_all(9)
+    panel.add_theme_stylebox_override("panel", panel_style)
+    listing.add_child(panel)
 
-    _add_card_label(listing, "The Bestiary records every species you have discovered, even after its specimens are sacrificed.", 12, Color("c9bfd4"))
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 10)
+    panel.add_child(row)
+
+    var art := PanelContainer.new()
+    art.custom_minimum_size = Vector2(92, 112)
+    art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    var art_style := StyleBoxFlat.new()
+    art_style.bg_color = Color("111923")
+    art_style.border_color = accent.darkened(0.15)
+    art_style.set_border_width_all(1)
+    art_style.set_corner_radius_all(5)
+    art.add_theme_stylebox_override("panel", art_style)
+    row.add_child(art)
+
+    var sigil := Label.new()
+    sigil.text = str(meta["symbol"]) if discovered else "?"
+    sigil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    sigil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    sigil.add_theme_font_size_override("font_size", 48)
+    sigil.add_theme_color_override("font_color", accent)
+    art.add_child(sigil)
+
+    var details := VBoxContainer.new()
+    details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    details.add_theme_constant_override("separation", 4)
+    row.add_child(details)
+
+    var record_label := Label.new()
+    record_label.text = "ARCHIVE RECORD  %02d" % record_number
+    record_label.add_theme_font_size_override("font_size", 10)
+    record_label.add_theme_color_override("font_color", Color("a99bb5"))
+    details.add_child(record_label)
+
+    var creature_name: String = str(economy.RECIPES[species_id]["name"]).to_upper() if discovered else "UNKNOWN ENTITY"
+    _add_card_label(details, creature_name, 17, accent, true)
+    var status_text: String = "DISCOVERED  •  %d SPECIMEN(S) HELD" % count if discovered else "UNDISCOVERED"
+    _add_card_label(details, status_text, 10, Color("f0dfb8") if discovered else Color("a99bb5"), true)
+
+    if discovered:
+        _add_card_label(details, str(meta["description"]), 11, Color("c9bfd4"))
+        _add_card_label(details, "BEST POWER  %d" % best_power, 11, Color("f0dfb8"), true)
+        if count == 0:
+            _add_card_label(details, "No specimens held. The discovery record is permanent.", 10, Color("a99bb5"))
+    else:
+        _add_card_label(details, "No record recovered. Synthesize this entity to reveal its entry.", 11, Color("a99bb5"))
+
+    var requirements: Dictionary = economy.summon_requirements(species_id)
+    var summon_text := "SUMMON COST  •  REAGENTS ONLY"
+    if not requirements.is_empty():
+        var parts: Array[String] = []
+        for required_species_id in requirements:
+            parts.append("%d × %s" % [int(requirements[required_species_id]), economy.RECIPES[required_species_id]["name"]])
+        summon_text = "SUMMON COST  •  " + ", ".join(parts)
+    _add_card_label(details, summon_text, 10, accent, true)
 
 
 func _refresh_collection_page() -> void:
@@ -273,6 +348,15 @@ func _refresh_collection_page() -> void:
             if str(specimen.get("species", "")) == species_id:
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
         _add_card_label(card, "BEST POWER: %d  •  FREE SPACE: %d" % [best_power, capacity - count], 12, Color("f0dfb8"))
+        var storage_meter := HBoxContainer.new()
+        storage_meter.add_theme_constant_override("separation", 4)
+        card.add_child(storage_meter)
+        for slot_index in range(capacity):
+            var pip := ColorRect.new()
+            pip.custom_minimum_size = Vector2(22, 7)
+            pip.color = meta["color"] if slot_index < count else Color("484250")
+            pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            storage_meter.add_child(pip)
         var cost: int = int(economy.storage_slot_cost(species_id))
         if cost >= 0:
             var expand := Button.new()
@@ -295,7 +379,8 @@ func _refresh_collection_page() -> void:
         var trait_name: String = str(specimen.get("trait", ""))
         var rarity: String = str(specimen.get("rarity", "Common"))
         var accent: Color = _rarity_color(rarity)
-        var card: VBoxContainer = _make_card(accent)
+        var card_accent: Color = Color("e0bf87") if uid == selected_uid else accent
+        var card: VBoxContainer = _make_card(card_accent)
         var entry := Button.new()
         entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
         entry.custom_minimum_size.y = 42
@@ -347,6 +432,10 @@ func _refresh_resonance_page() -> void:
     var selected: Dictionary = _get_selected_specimen()
     if selected.is_empty():
         _add_card_label(listing, "Select a specimen in COLLECTION, then return here to assign it to a slot.", 12, Color("c9bfd4"))
+        var collection_button := Button.new()
+        collection_button.text = "OPEN COLLECTION"
+        collection_button.pressed.connect(func(): _set_page("collection"))
+        listing.add_child(collection_button)
     else:
         _add_card_label(listing, "SELECTED: %s  #%d  •  %s  •  %s" % [
             selected.get("name", "Unknown"), selected_uid, selected.get("rarity", "Common"), selected.get("trait", "")
