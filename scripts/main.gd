@@ -6,6 +6,7 @@ const BORDER := Color("65536d")
 const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
 const GAME_TICK := 0.25
+const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var game_tick_accumulator := 0.0
 var tick_progress_bar: ProgressBar
 
@@ -279,8 +280,8 @@ func _build_ui() -> void:
         synthesis_controls.append(button)
     collection_label = _add_text(detail,"SPECIMENS: 0",13,GOLD,true)
     synthesis_controls.append(collection_label)
-    bestiary_panel = PanelContainer.new()
-    bestiary_panel.set_script(load("res://scripts/bestiary.gd"))
+    # Instantiate the custom script directly so the book methods/signals are present.
+    bestiary_panel = BESTIARY_SCRIPT.new() as PanelContainer
     add_child(bestiary_panel)
     bestiary_panel.call("setup",economy)
     bestiary_panel.connect("summon_selection_confirmed", _on_summon_selection_confirmed)
@@ -680,6 +681,9 @@ func _reset_game() -> void:
 
 
 func _open_bestiary() -> void:
+    if bestiary_panel == null or not bestiary_panel.has_method("open_bestiary"):
+        push_error("Bestiary script was not initialized. Check scripts/bestiary.gd for parse errors.")
+        return
     bestiary_panel.call("open_bestiary")
 
 func _show_discovery(specimen: Dictionary) -> void:
