@@ -146,12 +146,19 @@ func drag_machine_to(world_pos: Vector2) -> void:
                 "Extractor": refinery_offset = offset
                 "Tank": synthesis_offset = offset
                 "Grimoire": grimoire_offset = offset
+            # Persist during movement, not only on mouse release. This also
+            # protects the layout if Godot loses the release event.
+            _save_machine_layout()
             break
 
 func end_machine_drag() -> void:
     if dragging_machine != "":
         _save_machine_layout()
     dragging_machine = ""
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+        _save_machine_layout()
 
 func _selection_color(kind:String) -> Color:
     match kind:
