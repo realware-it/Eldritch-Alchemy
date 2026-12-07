@@ -1,10 +1,19 @@
 extends PanelContainer
 
+signal summon_selection_confirmed(target_species: String, selected_uids: Array)
+signal summon_selection_cancelled
+
 var economy: RefCounted
 var listing: VBoxContainer
 var summary: Label
+var heading: Label
 var selected_uid: int = -1
+var selection_mode: String = ""
+var selection_target: String = ""
+var fusion_target_uid: int = -1
+var selected_for_action: Array[int] = []
 
+const SPECIES_ORDER := ["vhor_keth", "omm_raal", "thul_vess"]
 const SPECIES_META := {
     "vhor_keth": {"symbol":"◈", "color":Color("69d9c8"), "description":"The first entity drawn from the primordial reagents."},
     "omm_raal": {"symbol":"✧", "color":Color("b58bea"), "description":"A buried intelligence awakened by Astral Residue."},
@@ -23,24 +32,31 @@ func _ready() -> void:
     style.set_border_width_all(3)
     style.set_content_margin_all(12)
     add_theme_stylebox_override("panel", style)
+
     var root := VBoxContainer.new()
+    root.add_theme_constant_override("separation", 8)
     add_child(root)
+
     var header := HBoxContainer.new()
     root.add_child(header)
-    var title := Label.new()
-    title.text = "FORBIDDEN BESTIARY"
-    title.add_theme_color_override("font_color", Color("e0bf87"))
-    title.add_theme_font_size_override("font_size", 20)
-    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    header.add_child(title)
+    heading = Label.new()
+    heading.text = "FORBIDDEN BESTIARY"
+    heading.add_theme_color_override("font_color", Color("e0bf87"))
+    heading.add_theme_font_size_override("font_size", 20)
+    heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    header.add_child(heading)
+
     var close := Button.new()
     close.text = "CLOSE"
-    close.pressed.connect(func(): visible = false)
+    close.pressed.connect(_close_panel)
     header.add_child(close)
+
     summary = Label.new()
     summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     summary.add_theme_color_override("font_color", Color("c9bfd4"))
     root.add_child(summary)
+
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -51,8 +67,43 @@ func _ready() -> void:
     scroll.add_child(listing)
 
 func open_bestiary() -> void:
+    _clear_selection_mode()
     visible = true
     refresh()
+
+func begin_summon_selection(target_species: String) -> void:
+    if not economy.RECIPES.has(target_species):
+        return
+    selection_mode = "summon"
+    selection_target = target_species
+    fusion_target_uid = -1
+    selected_for_action.clear()
+    visible = true
+    refresh()
+
+func begin_fusion_selection(target_uid: int) -> void:
+    var target := _find_specimen(target_uid)
+    if target.is_empty():
+        return
+    selection_mode = "fusion"
+    selection_target = str(target.get("species", ""))
+    fusion_target_uid = target_uid
+    selected_for_action.clear()
+    visible = true
+    refresh()
+
+func _clear_selection_mode() -> void:
+    selection_mode = ""
+    selection_target = ""
+    fusion_target_uid = -1
+    selected_for_action.clear()
+
+func _close_panel() -> void:
+    var was_summon := selection_mode == "summon"
+    _clear_selection_mode()
+    visible = false
+    if was_summon:
+        summon_selection_cancelled.emit()
 
 func _make_section_title(value: String) -> Label:
     var label := Label.new()
@@ -90,14 +141,19 @@ func _add_card_label(parent: Control, value: String, size: int, color: Color, is
     return label
 
 func refresh() -> void:
-    if listing == null:
+    if listing == null or economy == null:
         return
     for child in listing.get_children():
         listing.remove_child(child)
         child.queue_free()
 
+    if selection_mode != "":
+        _refresh_selection_mode()
+        return
+
+    heading.text = "FORBIDDEN BESTIARY"
     var discovered_count := 0
-    for species_id in ["vhor_keth", "omm_raal", "thul_vess"]:
+    for species_id in SPECIES_ORDER:
         if economy.has_discovered(species_id):
             discovered_count += 1
     var bonus_text := "RESONANCE LOCKED — discover Omm'Raal"
@@ -107,27 +163,25 @@ func refresh() -> void:
             economy.refining_speed_bonus() * 100.0,
             economy.synthesis_speed_bonus() * 100.0
         ]
-    summary.text = "DISCOVERED %d/3 SPECIES  •  SPECIMENS %d  •  KNOWLEDGE %d\n%s" % [
+    summary.text = "DISCOVERED %d/3 SPECIES  •  SPECIMENS %d  •  FORBIDDEN KNOWLEDGE %d\n%s" % [
         discovered_count, economy.specimens.size(), economy.knowledge, bonus_text
     ]
 
-    _make_section_title("DISCOVERED CREATURES")
-    for species_id in ["vhor_keth", "omm_raal", "thul_vess"]:
+    _make_section_title("DISCOVERY RECORDS  •  STORAGE")
+    for species_id in SPECIES_ORDER:
         if not economy.has_discovered(species_id):
             continue
         var meta: Dictionary = SPECIES_META[species_id]
-        var first: Dictionary = {}
-        var count := 0
+        var count := economy.specimen_count(species_id)
+        var capacity := economy.specimen_capacity(species_id)
         var best_power := 0
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
-                count += 1
-                if first.is_empty():
-                    first = specimen
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
+
         var card := _make_card(meta["color"])
         var art := PanelContainer.new()
-        art.custom_minimum_size = Vector2(0, 76)
+        art.custom_minimum_size = Vector2(0, 68)
         var art_style := StyleBoxFlat.new()
         art_style.bg_color = Color("111923")
         art_style.border_color = meta["color"].darkened(0.2)
@@ -135,23 +189,34 @@ func refresh() -> void:
         art_style.set_corner_radius_all(5)
         art.add_theme_stylebox_override("panel", art_style)
         card.add_child(art)
+
         var sigil := Label.new()
         sigil.text = meta["symbol"]
         sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         sigil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
         sigil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-        sigil.add_theme_font_size_override("font_size", 42)
+        sigil.add_theme_font_size_override("font_size", 40)
         sigil.add_theme_color_override("font_color", meta["color"])
         art.add_child(sigil)
-        _add_card_label(card, str(first.get("name", "UNKNOWN")).to_upper(), 19, meta["color"], true)
+
+        _add_card_label(card, str(economy.RECIPES[species_id]["name"]).to_upper(), 18, meta["color"], true)
         _add_card_label(card, str(meta["description"]), 12, Color("c9bfd4"))
-        _add_card_label(card, "DISCOVERED  •  %d SPECIMENS" % count, 12, Color("f0dfb8"), true)
-        _add_card_label(card, "BEST POWER: %d" % best_power, 13, Color("f0dfb8"), true)
+        _add_card_label(card, "STORAGE  %d/%d  •  BEST POWER %d" % [count, capacity, best_power], 12, Color("f0dfb8"), true)
+
+        var cost := economy.storage_slot_cost(species_id)
+        if cost >= 0:
+            var expand := Button.new()
+            expand.text = "UNLOCK +1 STORAGE SLOT  •  %d KNOWLEDGE" % cost
+            expand.disabled = economy.knowledge < cost
+            expand.pressed.connect(_unlock_storage.bind(species_id))
+            card.add_child(expand)
+        else:
+            _add_card_label(card, "MAX STORAGE REACHED", 11, Color("a99bb5"))
 
     if discovered_count == 0:
         _add_card_label(listing, "No creatures discovered yet. Synthesize Vhor'Keth to begin your collection.", 13, Color("c9bfd4"))
 
-    _make_section_title("RESONANCE SLOTS")
+    _make_section_title("RESONANCE SLOTS  •  ACTIVE SPECIMENS")
     for slot in range(3):
         var row := HBoxContainer.new()
         listing.add_child(row)
@@ -160,12 +225,15 @@ func refresh() -> void:
         label.text = "SLOT %d: %s" % [slot + 1, _specimen_name(uid)]
         label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         label.add_theme_color_override("font_color", Color("e2d9e8"))
+        label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         row.add_child(label)
+
         var assign := Button.new()
         assign.text = "ASSIGN"
         assign.disabled = selected_uid < 0 or not economy.resonance_unlocked()
         assign.pressed.connect(_assign.bind(slot))
         row.add_child(assign)
+
         var clear := Button.new()
         clear.text = "CLEAR"
         clear.disabled = uid < 0 or not economy.resonance_unlocked()
@@ -174,7 +242,8 @@ func refresh() -> void:
 
     _make_section_title("SPECIMEN COLLECTION  •  SELECT ONE TO MANAGE")
     if economy.specimens.is_empty():
-        _add_card_label(listing, "No specimens yet.", 13, Color("c9bfd4"))
+        _add_card_label(listing, "No specimens currently stored. Discovered species remain recorded above.", 13, Color("c9bfd4"))
+
     for specimen in economy.specimens:
         var uid: int = int(specimen.get("uid", -1))
         var trait_name := str(specimen.get("trait", ""))
@@ -184,8 +253,9 @@ func refresh() -> void:
         var entry := Button.new()
         entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
         entry.custom_minimum_size.y = 42
-        entry.text = "%s  #%d   •   %s   •   POWER %d" % [
-            specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0))
+        var assigned_text := "  •  ASSIGNED" if economy.is_specimen_assigned(uid) else ""
+        entry.text = "%s  #%d   •   %s   •   POWER %d%s" % [
+            specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0)), assigned_text
         ]
         entry.add_theme_color_override("font_color", accent)
         entry.pressed.connect(_select.bind(uid))
@@ -197,22 +267,187 @@ func refresh() -> void:
     if not selected.is_empty():
         _make_section_title("SELECTED SPECIMEN")
         var fusion := Button.new()
-        fusion.text = "FUSE 3 DUPLICATES  •  +5% POWER"
-        fusion.disabled = not economy.can_fuse(selected_uid)
-        fusion.tooltip_text = "Consumes three other copies of this species. Maximum five fusions per specimen."
-        fusion.pressed.connect(_fuse_selected)
+        fusion.text = "CHOOSE 2 DUPLICATES TO FUSE  •  +5% POWER"
+        fusion.disabled = int(selected.get("fusions", 0)) >= economy.MAX_FUSIONS or _available_duplicate_count(selected_uid) < economy.FUSION_DUPLICATES_REQUIRED
+        fusion.tooltip_text = "Select exactly two other specimens of the same species. The target plus two duplicates fit the initial three storage slots."
+        fusion.pressed.connect(func(): begin_fusion_selection(selected_uid))
         listing.add_child(fusion)
+
         var fusion_note := Label.new()
-        fusion_note.text = "Requires 3 additional specimens of the same species. Fusion increases power only; it has no combat use yet."
+        fusion_note.text = "Fusion consumes two selected duplicates and increases this specimen's power by 5%. Power has no combat effect yet."
         fusion_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         fusion_note.add_theme_color_override("font_color", Color("c9bfd4"))
         listing.add_child(fusion_note)
 
-func _get_selected_specimen() -> Dictionary:
+func _refresh_selection_mode() -> void:
+    var target_name := str(economy.RECIPES.get(selection_target, {}).get("name", "SPECIMEN"))
+    summary.add_theme_color_override("font_color", Color("f0dfb8"))
+    if selection_mode == "summon":
+        heading.text = "SELECT SUMMON SACRIFICE"
+        var requirements: Dictionary = economy.summon_requirements(selection_target)
+        var requirement_parts: Array[String] = []
+        for species_id in requirements:
+            requirement_parts.append("%d × %s" % [int(requirements[species_id]), economy.RECIPES[species_id]["name"]])
+        var required_total := 0
+        for species_id in requirements:
+            required_total += int(requirements[species_id])
+        summary.text = "To summon %s, select %d specimen(s): %s. Assigned specimens must first be cleared from resonance." % [
+            target_name, required_total, ", ".join(requirement_parts)
+        ]
+        _make_section_title("CHOOSE THE EXACT SPECIMENS TO CONSUME")
+    else:
+        heading.text = "SELECT FUSION DUPLICATES"
+        summary.text = "Choose exactly %d unassigned duplicate(s) matching the selected specimen. The selected target will be kept." % economy.FUSION_DUPLICATES_REQUIRED
+        _make_section_title("FUSION TARGET: %s #%d" % [target_name, fusion_target_uid])
+
     for specimen in economy.specimens:
-        if int(specimen.get("uid", -1)) == selected_uid:
+        var uid := int(specimen.get("uid", -1))
+        var species_id := str(specimen.get("species", ""))
+        var eligible := false
+        if selection_mode == "summon":
+            var requirements: Dictionary = economy.summon_requirements(selection_target)
+            eligible = requirements.has(species_id) and not economy.is_specimen_assigned(uid)
+        else:
+            eligible = species_id == selection_target and uid != fusion_target_uid and not economy.is_specimen_assigned(uid)
+
+        var chosen := selected_for_action.has(uid)
+        var card := _make_card(_rarity_color(str(specimen.get("rarity", "Common"))))
+        var pick := Button.new()
+        pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        pick.custom_minimum_size.y = 44
+        var marker := "✓ SELECTED" if chosen else "SELECT"
+        pick.text = "%s  #%d  •  %s  •  POWER %d  •  %s" % [
+            specimen.get("name", "Unknown"), uid, specimen.get("rarity", "Common"), int(specimen.get("power", 0)), marker
+        ]
+        pick.disabled = not eligible and not chosen
+        pick.pressed.connect(_toggle_action_selection.bind(uid))
+        card.add_child(pick)
+        if not eligible and not chosen:
+            var reason := "Not required for this summon"
+            if economy.is_specimen_assigned(uid):
+                reason = "Assigned to resonance — clear that slot first"
+            elif selection_mode == "fusion" and species_id == selection_target:
+                reason = "This is the fusion target"
+            _add_card_label(card, reason, 11, Color("a99bb5"))
+        _add_card_label(card, "TRAIT: %s" % str(specimen.get("trait", "")), 11, Color("c9bfd4"))
+
+    var footer := VBoxContainer.new()
+    footer.add_theme_constant_override("separation", 6)
+    listing.add_child(footer)
+    _add_card_label(footer, "SELECTED: %s" % _selection_count_text(), 13, Color("f0dfb8"), true)
+
+    var confirm := Button.new()
+    if selection_mode == "summon":
+        confirm.text = "CONFIRM SACRIFICE AND SUMMON"
+        confirm.disabled = not _summon_selection_complete()
+        confirm.pressed.connect(_confirm_summon_selection)
+    else:
+        confirm.text = "FUSE SELECTED DUPLICATES"
+        confirm.disabled = selected_for_action.size() != economy.FUSION_DUPLICATES_REQUIRED
+        confirm.pressed.connect(_confirm_fusion_selection)
+    footer.add_child(confirm)
+
+    var cancel := Button.new()
+    cancel.text = "CANCEL"
+    cancel.pressed.connect(_close_panel)
+    footer.add_child(cancel)
+
+func _selection_count_text() -> String:
+    if selection_mode == "fusion":
+        return "%d/%d duplicates" % [selected_for_action.size(), economy.FUSION_DUPLICATES_REQUIRED]
+    var requirements: Dictionary = economy.summon_requirements(selection_target)
+    var parts: Array[String] = []
+    for species_id in requirements:
+        var count := 0
+        for uid in selected_for_action:
+            if _specimen_species(uid) == species_id:
+                count += 1
+        parts.append("%s %d/%d" % [economy.RECIPES[species_id]["name"], count, int(requirements[species_id])])
+    return ", ".join(parts)
+
+func _summon_selection_complete() -> bool:
+    var requirements: Dictionary = economy.summon_requirements(selection_target)
+    var required_total := 0
+    for species_id in requirements:
+        var count := 0
+        required_total += int(requirements[species_id])
+        for uid in selected_for_action:
+            if _specimen_species(uid) == species_id and not economy.is_specimen_assigned(uid):
+                count += 1
+        if count != int(requirements[species_id]):
+            return false
+    return selected_for_action.size() == required_total
+
+func _toggle_action_selection(uid: int) -> void:
+    if selected_for_action.has(uid):
+        selected_for_action.erase(uid)
+        refresh()
+        return
+
+    var specimen := _find_specimen(uid)
+    if specimen.is_empty() or economy.is_specimen_assigned(uid):
+        return
+    var species_id := str(specimen.get("species", ""))
+    if selection_mode == "summon":
+        var requirements: Dictionary = economy.summon_requirements(selection_target)
+        if not requirements.has(species_id):
+            return
+        var already_selected := 0
+        for selected_id in selected_for_action:
+            if _specimen_species(selected_id) == species_id:
+                already_selected += 1
+        if already_selected >= int(requirements[species_id]):
+            return
+    else:
+        if species_id != selection_target or uid == fusion_target_uid:
+            return
+        if selected_for_action.size() >= economy.FUSION_DUPLICATES_REQUIRED:
+            return
+    selected_for_action.append(uid)
+    refresh()
+
+func _confirm_summon_selection() -> void:
+    if not _summon_selection_complete():
+        return
+    var target := selection_target
+    var chosen := selected_for_action.duplicate()
+    _clear_selection_mode()
+    visible = false
+    summon_selection_confirmed.emit(target, chosen)
+
+func _confirm_fusion_selection() -> void:
+    if selection_mode != "fusion" or selected_for_action.size() != economy.FUSION_DUPLICATES_REQUIRED:
+        return
+    if economy.fuse_specimen(fusion_target_uid, selected_for_action):
+        _clear_selection_mode()
+        refresh()
+    else:
+        _add_card_label(listing, "Fusion could not be completed. Check specimen selection and resonance assignments.", 12, Color("ed8a8a"))
+
+func _get_selected_specimen() -> Dictionary:
+    return _find_specimen(selected_uid)
+
+func _find_specimen(uid: int) -> Dictionary:
+    for specimen in economy.specimens:
+        if int(specimen.get("uid", -1)) == uid:
             return specimen
     return {}
+
+func _specimen_species(uid: int) -> String:
+    var specimen := _find_specimen(uid)
+    return str(specimen.get("species", ""))
+
+func _available_duplicate_count(target_uid: int) -> int:
+    var target := _find_specimen(target_uid)
+    if target.is_empty():
+        return 0
+    var count := 0
+    var species_id := str(target.get("species", ""))
+    for specimen in economy.specimens:
+        var uid := int(specimen.get("uid", -1))
+        if uid != target_uid and str(specimen.get("species", "")) == species_id and not economy.is_specimen_assigned(uid):
+            count += 1
+    return count
 
 func _specimen_name(uid: int) -> String:
     for specimen in economy.specimens:
@@ -239,6 +474,8 @@ func _clear(slot: int) -> void:
     economy.clear_resonance(slot)
     refresh()
 
-func _fuse_selected() -> void:
-    if economy.fuse_specimen(selected_uid):
+func _unlock_storage(species_id: String) -> void:
+    if economy.unlock_storage_slot(species_id):
         refresh()
+    else:
+        summary.text = "Not enough Forbidden Knowledge or storage is already at its maximum."
