@@ -33,6 +33,7 @@ var synthesis_controls: Array[Control] = []
 var ui_elapsed := 0.0
 var toast_label: Label
 var toast_remaining := 0.0
+var machine_completion_flash: Dictionary = {"Extractor": 0.0, "Tank": 0.0}
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
     {"id":"Extractor", "name":"Essence Refinery", "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
@@ -305,9 +306,13 @@ func _process(delta: float) -> void:
     var was_synthesizing: String = economy.synthesis_id
     economy.tick(delta)
     if was_refining != "" and economy.refining_id == "":
+        machine_completion_flash["Extractor"] = 1.0
         _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
     if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
+        machine_completion_flash["Tank"] = 1.0
         _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
+    for machine_id in machine_completion_flash:
+        machine_completion_flash[machine_id] = maxf(0.0, float(machine_completion_flash[machine_id]) - delta * 1.5)
     if toast_remaining > 0.0:
         toast_remaining = maxf(0.0, toast_remaining - delta)
         toast_label.modulate.a = clampf(toast_remaining / 0.35, 0.0, 1.0)
@@ -380,6 +385,16 @@ func _refresh_economy() -> void:
             ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"],int(economy.inventory[reagent]),int(needs[reagent])])
         button.text = "%s  (%ds)  %s" % [recipe["name"],int(recipe["seconds"]),", ".join(ingredients)]
         button.disabled = not economy.can_synthesize(id)
+
+    _refresh_machine_states()
+
+func _refresh_machine_states() -> void:
+    if world == null:
+        return
+    world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
+    world.call("set_machine_activity", "Extractor", economy.refining_id != "", Color("d64b68"), float(machine_completion_flash.get("Extractor", 0.0)))
+    world.call("set_machine_activity", "Tank", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("Tank", 0.0)))
+    world.call("set_machine_activity", "Grimoire", false, Color("ff668f"), 0.0)
 
 func _open_bestiary() -> void:
     bestiary_panel.call("open_bestiary")
