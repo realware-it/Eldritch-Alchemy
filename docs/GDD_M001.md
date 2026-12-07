@@ -41,6 +41,13 @@ Vhor'Keth has no specimen sacrifice requirement. Summoning Omm'Raal consumes 1 e
 The player must select the exact specimens to sacrifice in the Bestiary before the synthesis begins. Specimens assigned to resonance cannot be sacrificed or used as fusion duplicates until cleared. Discoveries are permanent records and remain unlocked even after all specimens of that species are consumed.
 Fusion consumes 2 explicitly selected duplicates of the same species to increase a retained target specimen's power by 5%; max five fusions per target. This keeps the target plus two duplicates within the initial three storage slots.
 Three resonance slots unlock after discovering Omm'Raal. A specimen can occupy only one slot.
+
+## Forbidden Codex interface
+The BOOK button opens one Codex with three internal pages:
+- Bestiary: permanent species discovery records. A species entry remains visible after every specimen has been sacrificed; undiscovered entries are shown as unknown.
+- Collection: owned specimens, per-species storage capacity, storage expansion, specimen selection and fusion.
+- Resonance: the three active slots, assignment/clearing controls and currently active bonuses.
+Summon sacrifice selection is a temporary selection mode opened from the synthesis recipe. It lists owned specimens and requires explicit confirmation. The same specimen cannot be sacrificed or fused as a duplicate while assigned to resonance.
 Traits are species-specific: Vhor'Keth can roll Void Resonance (+3% Essence) or Unstable Blood (-5% refining time); Omm'Raal can roll Buried Memory (-5% synthesis time) or Astral Hunger (+5% Essence); Thul'Vess can roll Void Resonance, Buried Memory or Astral Hunger.
 Bonuses from assigned specimens are additive; each bonus category is capped at 15%.
 
