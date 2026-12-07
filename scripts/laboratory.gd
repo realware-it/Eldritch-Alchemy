@@ -133,6 +133,8 @@ func set_machines(value:Array) -> void:
         sprite.material = mat
         add_child(sprite)
         sprite_nodes[kind] = sprite
+    # Migrate legacy offset saves to absolute version-2 positions immediately.
+    _save_machine_layout()
     queue_redraw()
 
 
