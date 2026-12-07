@@ -81,6 +81,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 1. **Machine activity states — implemented:** Reactor has a continuous green activity glow; Refinery glows crimson while refining; Synthesis Chamber glows violet while synthesizing. Refinery and synthesis completion trigger a short colored flash. The Grimoire remains dormant.
 2. Refining feedback: reagent-colored particles and a small reagent icon/count animation.
 3. Synthesis sequence: pulsing chamber, rotating runes and a short specimen reveal animation with rarity-colored frame.
+- Every synthesis presents a specimen reveal card, including duplicate specimens; first discoveries retain their special Knowledge reward banner. Card frame, rarity text and particle burst use Common/Uncommon/Rare/Legendary rarity colors, with stronger presentation for Legendary.
 4. Resource HUD: compact animated Essence counter, reagent inventory chips and clear affordability states on recipe buttons.
 5. Laboratory atmosphere: subtle ambient particles, animated emissive details and restrained parallax/depth layers that preserve the continuous floor.
 
