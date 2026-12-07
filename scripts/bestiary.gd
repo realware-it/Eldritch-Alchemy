@@ -281,17 +281,18 @@ func refresh() -> void:
         listing.add_child(fusion_note)
 
 func _refresh_selection_mode() -> void:
-    var target_name := str(economy.RECIPES.get(selection_target, {}).get("name", "SPECIMEN"))
+    var target_recipe: Dictionary = economy.RECIPES.get(selection_target, {})
+    var target_name := str(target_recipe.get("name", "SPECIMEN"))
+    var summon_requirements: Dictionary = economy.summon_requirements(selection_target)
     summary.add_theme_color_override("font_color", Color("f0dfb8"))
     if selection_mode == "summon":
         heading.text = "SELECT SUMMON SACRIFICE"
-        var requirements: Dictionary = economy.summon_requirements(selection_target)
         var requirement_parts: Array[String] = []
-        for species_id in requirements:
-            requirement_parts.append("%d × %s" % [int(requirements[species_id]), economy.RECIPES[species_id]["name"]])
+        for required_species_id in summon_requirements:
+            requirement_parts.append("%d × %s" % [int(summon_requirements[required_species_id]), economy.RECIPES[required_species_id]["name"]])
         var required_total := 0
-        for species_id in requirements:
-            required_total += int(requirements[species_id])
+        for required_species_id in summon_requirements:
+            required_total += int(summon_requirements[required_species_id])
         summary.text = "To summon %s, select %d specimen(s): %s. Assigned specimens must first be cleared from resonance." % [
             target_name, required_total, ", ".join(requirement_parts)
         ]
@@ -306,8 +307,7 @@ func _refresh_selection_mode() -> void:
         var species_id := str(specimen.get("species", ""))
         var eligible := false
         if selection_mode == "summon":
-            var requirements: Dictionary = economy.summon_requirements(selection_target)
-            eligible = requirements.has(species_id) and not economy.is_specimen_assigned(uid)
+            eligible = summon_requirements.has(species_id) and not economy.is_specimen_assigned(uid)
         else:
             eligible = species_id == selection_target and uid != fusion_target_uid and not economy.is_specimen_assigned(uid)
 
