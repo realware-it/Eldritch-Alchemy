@@ -73,7 +73,7 @@ func resonance_unlocked() -> bool:
     return has_discovered("omm_raal")
 
 func resonance_bonus() -> float:
-    return _assigned_trait_bonus("Void Resonance", 0.03) + _assigned_trait_bonus("Astral Hunger", 0.05)
+    return minf(MAX_RESONANCE_BONUS, _assigned_trait_bonus("Void Resonance", 0.03) + _assigned_trait_bonus("Astral Hunger", 0.05))
 
 func refining_speed_bonus() -> float:
     return minf(MAX_RESONANCE_BONUS, _assigned_trait_bonus("Unstable Blood", 0.05))
