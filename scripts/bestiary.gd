@@ -4,7 +4,8 @@ signal summon_selection_confirmed(target_species: String, selected_uids: Array)
 signal summon_selection_cancelled
 signal economy_changed
 
-var economy: RefCounted
+# Economy is a project-specific RefCounted script; keep this dynamic so its API remains callable.
+var economy: Variant
 var listing: VBoxContainer
 var summary: Label
 var heading: Label
@@ -21,7 +22,7 @@ const SPECIES_META := {
     "thul_vess": {"symbol":"✹", "color":Color("e47783"), "description":"A powerful presence formed from the rarest refined substances."}
 }
 
-func setup(source: RefCounted) -> void:
+func setup(source: Variant) -> void:
     economy = source
 
 func _ready() -> void:
