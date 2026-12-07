@@ -303,9 +303,13 @@ func _process(delta: float) -> void:
     if was_refining != "" and economy.refining_id == "":
         machine_completion_flash["Extractor"] = 1.0
         _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
+        if bestiary_panel.visible:
+            bestiary_panel.call("refresh")
     if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
         machine_completion_flash["Tank"] = 1.0
         _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
+        if bestiary_panel.visible:
+            bestiary_panel.call("refresh")
     for machine_id in machine_completion_flash:
         machine_completion_flash[machine_id] = maxf(0.0, float(machine_completion_flash[machine_id]) - delta * 1.5)
     if toast_remaining > 0.0:
@@ -335,7 +339,7 @@ func _refresh_economy() -> void:
     upgrade_button.disabled = economy.essence < economy.upgrade_cost()
     if economy.refining_id != "":
         var refining_recipe: Dictionary = economy.REAGENTS[economy.refining_id]
-        var refining_total: float = float(refining_recipe["seconds"])
+        var refining_total: float = economy.refining_duration(economy.refining_id)
         var refining_left: float = maxf(0.0, economy.refining_remaining)
         refining_label.text = "REFINING: %s  %.0fs" % [refining_recipe["name"], ceil(refining_left)]
         refining_progress.max_value = refining_total
@@ -370,7 +374,7 @@ func _refresh_economy() -> void:
 
     if economy.synthesis_id != "":
         var synthesis_recipe: Dictionary = economy.RECIPES[economy.synthesis_id]
-        var synthesis_total: float = float(synthesis_recipe["seconds"])
+        var synthesis_total: float = economy.synthesis_duration(economy.synthesis_id)
         var synthesis_left: float = maxf(0.0, economy.synthesis_remaining)
         synthesis_label.text = "SYNTHESIZING: %s  %.0fs" % [synthesis_recipe["name"], ceil(synthesis_left)]
         synthesis_progress.max_value = synthesis_total
