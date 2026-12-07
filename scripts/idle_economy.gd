@@ -301,17 +301,16 @@ func load_game() -> void:
     if saved_inventory is Dictionary:
         for id in REAGENTS:
             inventory[id] = maxi(0, int(saved_inventory.get(id, 0)))
+    var saved_specimens: Variant = data.get("specimens", [])
+    if saved_specimens is Array:
+        specimens = saved_specimens
     refining_id = str(data.get("refining_id", ""))
     if not REAGENTS.has(refining_id) or not is_reagent_unlocked(refining_id):
         refining_id = ""
     refining_remaining = maxf(0.0, float(data.get("refining_remaining", 0.0)))
-    synthesis_id = str(data.get("synthesis_id", ""))
-    if not RECIPES.has(synthesis_id):
-        synthesis_id = ""
+    var saved_synthesis_id := str(data.get("synthesis_id", ""))
+    synthesis_id = saved_synthesis_id if RECIPES.has(saved_synthesis_id) and is_species_unlocked(saved_synthesis_id) else ""
     synthesis_remaining = maxf(0.0, float(data.get("synthesis_remaining", 0.0)))
-    var saved_specimens: Variant = data.get("specimens", [])
-    if saved_specimens is Array:
-        specimens = saved_specimens
     next_specimen_id = maxi(1, int(data.get("next_specimen_id", 1)))
     for specimen in specimens:
         next_specimen_id = maxi(next_specimen_id, int(specimen.get("uid", 0)) + 1)
