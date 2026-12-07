@@ -283,9 +283,9 @@ func _build_ui() -> void:
     bestiary_panel.set_script(load("res://scripts/bestiary.gd"))
     add_child(bestiary_panel)
     bestiary_panel.call("setup",economy)
-    bestiary_panel.summon_selection_confirmed.connect(_on_summon_selection_confirmed)
-    bestiary_panel.summon_selection_cancelled.connect(_on_summon_selection_cancelled)
-    bestiary_panel.economy_changed.connect(_refresh_economy)
+    bestiary_panel.connect("summon_selection_confirmed", _on_summon_selection_confirmed)
+    bestiary_panel.connect("summon_selection_cancelled", _on_summon_selection_cancelled)
+    bestiary_panel.connect("economy_changed", _refresh_economy)
     bestiary_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     bestiary_panel.visible = false
     toast_label = Label.new()
