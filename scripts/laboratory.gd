@@ -98,6 +98,46 @@ func set_machine_activity(kind: String, active: bool, activity_color: Color, com
     mat.set_shader_parameter("activity_color", activity_color)
     mat.set_shader_parameter("completion", clampf(completion, 0.0, 1.0))
 
+func play_machine_effect(kind: String, color: Color, burst: bool = false) -> void:
+    var machine: Dictionary = {}
+    for item in machines:
+        if str(item.get("id", "")) == kind:
+            machine = item
+            break
+    if machine.is_empty() or not sprite_nodes.has(kind):
+        return
+
+    var sprite: Sprite2D = sprite_nodes[kind]
+    var base_scale := sprite.scale
+    var pulse_scale := base_scale * (1.075 if burst else 1.035)
+    var pulse_tween := create_tween()
+    pulse_tween.tween_property(sprite, "scale", pulse_scale, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    pulse_tween.tween_property(sprite, "scale", base_scale, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+    var particles := CPUParticles2D.new()
+    particles.position = _machine_position(machine) + Vector2(0, -35)
+    particles.amount = 30 if burst else 14
+    particles.lifetime = 0.85 if burst else 0.55
+    particles.one_shot = true
+    particles.explosiveness = 0.9 if burst else 0.35
+    particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+    particles.emission_sphere_radius = 10.0
+    particles.direction = Vector2(0, -1)
+    particles.spread = 180.0
+    particles.gravity = Vector2(0, -24)
+    particles.initial_velocity_min = 22.0 if burst else 9.0
+    particles.initial_velocity_max = 66.0 if burst else 28.0
+    particles.scale_amount_min = 1.4
+    particles.scale_amount_max = 3.2 if burst else 2.2
+    particles.color = color
+    add_child(particles)
+    particles.emitting = true
+
+    await get_tree().create_timer(particles.lifetime + 0.2).timeout
+    if is_instance_valid(particles):
+        particles.queue_free()
+
+
 func _process(delta:float) -> void:
     total_time += delta
     queue_redraw()
