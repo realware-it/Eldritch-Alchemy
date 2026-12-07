@@ -14,6 +14,9 @@ var selection_mode: String = ""
 var selection_target: String = ""
 var fusion_target_uid: int = -1
 var selected_for_action: Array[int] = []
+var page_tabs: HBoxContainer
+var page_buttons: Dictionary = {}
+var current_page := "bestiary"
 
 const SPECIES_ORDER := ["vhor_keth", "omm_raal", "thul_vess"]
 const SPECIES_META := {
@@ -36,6 +39,7 @@ func _ready() -> void:
     add_theme_stylebox_override("panel", style)
 
     var root := VBoxContainer.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.add_theme_constant_override("separation", 8)
     add_child(root)
 
@@ -54,6 +58,25 @@ func _ready() -> void:
     close.pressed.connect(_close_panel)
     header.add_child(close)
 
+    page_tabs = HBoxContainer.new()
+    page_tabs.add_theme_constant_override("separation", 6)
+    root.add_child(page_tabs)
+    var page_definitions := [
+        {"id":"bestiary", "label":"BESTIARY"},
+        {"id":"collection", "label":"COLLECTION"},
+        {"id":"resonance", "label":"RESONANCE"}
+    ]
+    for page_definition in page_definitions:
+        var page_id: String = str(page_definition["id"])
+        var tab := Button.new()
+        tab.text = str(page_definition["label"])
+        tab.custom_minimum_size = Vector2(0, 34)
+        tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        tab.add_theme_font_size_override("font_size", 11)
+        tab.pressed.connect(_set_page.bind(page_id))
+        page_tabs.add_child(tab)
+        page_buttons[page_id] = tab
+
     summary = Label.new()
     summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     summary.add_theme_color_override("font_color", Color("c9bfd4"))
@@ -70,8 +93,22 @@ func _ready() -> void:
 
 func open_bestiary() -> void:
     _clear_selection_mode()
+    current_page = "bestiary"
     visible = true
     refresh()
+
+func _set_page(page_id: String) -> void:
+    if not ["bestiary", "collection", "resonance"].has(page_id):
+        return
+    _clear_selection_mode()
+    current_page = page_id
+    refresh()
+
+func _refresh_page_tabs() -> void:
+    page_tabs.visible = selection_mode == ""
+    for page_id in page_buttons:
+        var tab: Button = page_buttons[page_id]
+        tab.disabled = page_id == current_page
 
 func begin_summon_selection(target_species: String) -> void:
     if not economy.RECIPES.has(target_species):
@@ -149,62 +186,93 @@ func refresh() -> void:
         listing.remove_child(child)
         child.queue_free()
 
+    _refresh_page_tabs()
     if selection_mode != "":
         _refresh_selection_mode()
         return
 
-    heading.text = "FORBIDDEN BESTIARY"
-    var discovered_count := 0
+    var discovered_count: int = 0
     for species_id in SPECIES_ORDER:
         if economy.has_discovered(species_id):
             discovered_count += 1
-    var bonus_text := "RESONANCE LOCKED — discover Omm'Raal"
-    if economy.resonance_unlocked():
-        bonus_text = "ACTIVE BONUSES  •  ESSENCE +%.0f%%  |  REFINING -%.0f%%  |  SYNTHESIS -%.0f%%" % [
-            economy.resonance_bonus() * 100.0,
-            economy.refining_speed_bonus() * 100.0,
-            economy.synthesis_speed_bonus() * 100.0
-        ]
-    summary.text = "DISCOVERED %d/3 SPECIES  •  SPECIMENS %d  •  FORBIDDEN KNOWLEDGE %d\n%s" % [
-        discovered_count, economy.specimens.size(), economy.knowledge, bonus_text
+    summary.text = "DISCOVERED %d/3 SPECIES  •  STORED SPECIMENS %d  •  FORBIDDEN KNOWLEDGE %d" % [
+        discovered_count, economy.specimens.size(), economy.knowledge
     ]
 
-    _make_section_title("DISCOVERY RECORDS  •  STORAGE")
+    match current_page:
+        "bestiary":
+            heading.text = "FORBIDDEN CODEX  /  BESTIARY"
+            _refresh_bestiary_page()
+        "collection":
+            heading.text = "FORBIDDEN CODEX  /  COLLECTION"
+            _refresh_collection_page()
+        "resonance":
+            heading.text = "FORBIDDEN CODEX  /  RESONANCE"
+            _refresh_resonance_page()
+
+
+func _refresh_bestiary_page() -> void:
+    _make_section_title("SPECIES RECORDS  •  DISCOVERIES ARE PERMANENT")
     for species_id in SPECIES_ORDER:
-        if not economy.has_discovered(species_id):
-            continue
         var meta: Dictionary = SPECIES_META[species_id]
+        var discovered: bool = economy.has_discovered(species_id)
+        var accent: Color = meta["color"] if discovered else Color("625d6b")
         var count: int = int(economy.specimen_count(species_id))
-        var capacity: int = int(economy.specimen_capacity(species_id))
-        var best_power := 0
+        var best_power: int = 0
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
 
-        var card := _make_card(meta["color"])
+        var card: VBoxContainer = _make_card(accent)
         var art := PanelContainer.new()
-        art.custom_minimum_size = Vector2(0, 68)
+        art.custom_minimum_size = Vector2(0, 104)
         var art_style := StyleBoxFlat.new()
         art_style.bg_color = Color("111923")
-        art_style.border_color = meta["color"].darkened(0.2)
+        art_style.border_color = accent.darkened(0.2)
         art_style.set_border_width_all(1)
         art_style.set_corner_radius_all(5)
         art.add_theme_stylebox_override("panel", art_style)
         card.add_child(art)
 
         var sigil := Label.new()
-        sigil.text = meta["symbol"]
+        sigil.text = str(meta["symbol"]) if discovered else "?"
         sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         sigil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
         sigil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-        sigil.add_theme_font_size_override("font_size", 40)
-        sigil.add_theme_color_override("font_color", meta["color"])
+        sigil.add_theme_font_size_override("font_size", 52)
+        sigil.add_theme_color_override("font_color", accent)
         art.add_child(sigil)
 
-        _add_card_label(card, str(economy.RECIPES[species_id]["name"]).to_upper(), 18, meta["color"], true)
-        _add_card_label(card, str(meta["description"]), 12, Color("c9bfd4"))
-        _add_card_label(card, "STORAGE  %d/%d  •  BEST POWER %d" % [count, capacity, best_power], 12, Color("f0dfb8"), true)
+        var creature_name: String = str(economy.RECIPES[species_id]["name"]).to_upper() if discovered else "UNKNOWN ENTITY"
+        _add_card_label(card, creature_name, 19, accent, true)
+        if discovered:
+            _add_card_label(card, str(meta["description"]), 12, Color("c9bfd4"))
+            _add_card_label(card, "SPECIMENS HELD: %d  •  BEST POWER: %d" % [count, best_power], 12, Color("f0dfb8"), true)
+            if count == 0:
+                _add_card_label(card, "All specimens have been used. This discovery remains permanently recorded.", 11, Color("a99bb5"))
+        else:
+            _add_card_label(card, "No records recovered. Discover this entity through alchemical synthesis.", 12, Color("a99bb5"))
 
+    _add_card_label(listing, "The Bestiary records every species you have discovered, even after its specimens are sacrificed.", 12, Color("c9bfd4"))
+
+
+func _refresh_collection_page() -> void:
+    _make_section_title("SPECIMEN STORAGE  •  CAPACITY PER SPECIES")
+    var discovered_count: int = 0
+    for species_id in SPECIES_ORDER:
+        if not economy.has_discovered(species_id):
+            continue
+        discovered_count += 1
+        var meta: Dictionary = SPECIES_META[species_id]
+        var count: int = int(economy.specimen_count(species_id))
+        var capacity: int = int(economy.specimen_capacity(species_id))
+        var card: VBoxContainer = _make_card(meta["color"])
+        _add_card_label(card, "%s  •  %d/%d" % [economy.RECIPES[species_id]["name"], count, capacity], 16, meta["color"], true)
+        var best_power: int = 0
+        for specimen in economy.specimens:
+            if str(specimen.get("species", "")) == species_id:
+                best_power = maxi(best_power, int(specimen.get("power", 0)))
+        _add_card_label(card, "BEST POWER: %d  •  FREE SPACE: %d" % [best_power, capacity - count], 12, Color("f0dfb8"))
         var cost: int = int(economy.storage_slot_cost(species_id))
         if cost >= 0:
             var expand := Button.new()
@@ -216,48 +284,25 @@ func refresh() -> void:
             _add_card_label(card, "MAX STORAGE REACHED", 11, Color("a99bb5"))
 
     if discovered_count == 0:
-        _add_card_label(listing, "No creatures discovered yet. Synthesize Vhor'Keth to begin your collection.", 13, Color("c9bfd4"))
+        _add_card_label(listing, "No specimens yet. Synthesize Vhor'Keth to begin your collection.", 13, Color("c9bfd4"))
 
-    _make_section_title("RESONANCE SLOTS  •  ACTIVE SPECIMENS")
-    for slot in range(3):
-        var row := HBoxContainer.new()
-        listing.add_child(row)
-        var uid: int = int(economy.resonance_slots[slot])
-        var label := Label.new()
-        label.text = "SLOT %d: %s" % [slot + 1, _specimen_name(uid)]
-        label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        label.add_theme_color_override("font_color", Color("e2d9e8"))
-        label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        row.add_child(label)
-
-        var assign := Button.new()
-        assign.text = "ASSIGN"
-        assign.disabled = selected_uid < 0 or not economy.resonance_unlocked()
-        assign.pressed.connect(_assign.bind(slot))
-        row.add_child(assign)
-
-        var clear := Button.new()
-        clear.text = "CLEAR"
-        clear.disabled = uid < 0 or not economy.resonance_unlocked()
-        clear.pressed.connect(_clear.bind(slot))
-        row.add_child(clear)
-
-    _make_section_title("SPECIMEN COLLECTION  •  SELECT ONE TO MANAGE")
+    _make_section_title("YOUR SPECIMENS  •  SELECT ONE TO MANAGE")
     if economy.specimens.is_empty():
-        _add_card_label(listing, "No specimens currently stored. Discovered species remain recorded above.", 13, Color("c9bfd4"))
+        _add_card_label(listing, "No specimens currently stored. Discovered species remain in the Bestiary.", 13, Color("c9bfd4"))
 
     for specimen in economy.specimens:
         var uid: int = int(specimen.get("uid", -1))
-        var trait_name := str(specimen.get("trait", ""))
-        var rarity := str(specimen.get("rarity", "Common"))
-        var accent := _rarity_color(rarity)
-        var card := _make_card(accent)
+        var trait_name: String = str(specimen.get("trait", ""))
+        var rarity: String = str(specimen.get("rarity", "Common"))
+        var accent: Color = _rarity_color(rarity)
+        var card: VBoxContainer = _make_card(accent)
         var entry := Button.new()
         entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
         entry.custom_minimum_size.y = 42
-        var assigned_text := "  •  ASSIGNED" if economy.is_specimen_assigned(uid) else ""
-        entry.text = "%s  #%d   •   %s   •   POWER %d%s" % [
-            specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0)), assigned_text
+        var assigned_text: String = "  •  ASSIGNED TO RESONANCE" if economy.is_specimen_assigned(uid) else ""
+        var selected_text: String = "  •  SELECTED" if uid == selected_uid else ""
+        entry.text = "%s  #%d   •   %s   •   POWER %d%s%s" % [
+            specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0)), assigned_text, selected_text
         ]
         entry.add_theme_color_override("font_color", accent)
         entry.pressed.connect(_select.bind(uid))
@@ -265,7 +310,7 @@ func refresh() -> void:
         _add_card_label(card, "TRAIT: %s — %s" % [trait_name, economy.trait_description(trait_name)], 12, Color("c9bfd4"))
         _add_card_label(card, "FUSIONS: %d/%d" % [int(specimen.get("fusions", 0)), economy.MAX_FUSIONS], 11, Color("b9a9c8"))
 
-    var selected := _get_selected_specimen()
+    var selected: Dictionary = _get_selected_specimen()
     if not selected.is_empty():
         _make_section_title("SELECTED SPECIMEN")
         var fusion := Button.new()
@@ -275,11 +320,62 @@ func refresh() -> void:
         fusion.pressed.connect(func(): begin_fusion_selection(selected_uid))
         listing.add_child(fusion)
 
+        var resonance_button := Button.new()
+        resonance_button.text = "MANAGE RESONANCE FOR THIS SPECIMEN"
+        resonance_button.disabled = not economy.resonance_unlocked()
+        resonance_button.pressed.connect(func(): _set_page("resonance"))
+        listing.add_child(resonance_button)
+
         var fusion_note := Label.new()
         fusion_note.text = "Fusion consumes two selected duplicates and increases this specimen's power by 5%. Power has no combat effect yet."
         fusion_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         fusion_note.add_theme_color_override("font_color", Color("c9bfd4"))
         listing.add_child(fusion_note)
+
+
+func _refresh_resonance_page() -> void:
+    _make_section_title("ACTIVE BONUSES")
+    if economy.resonance_unlocked():
+        _add_card_label(listing, "ESSENCE +%.0f%%  •  REFINING -%.0f%%  •  SYNTHESIS -%.0f%%" % [
+            economy.resonance_bonus() * 100.0,
+            economy.refining_speed_bonus() * 100.0,
+            economy.synthesis_speed_bonus() * 100.0
+        ], 13, Color("9fe6d7"), true)
+    else:
+        _add_card_label(listing, "Resonance unlocks after discovering Omm'Raal.", 13, Color("c9bfd4"))
+
+    var selected: Dictionary = _get_selected_specimen()
+    if selected.is_empty():
+        _add_card_label(listing, "Select a specimen in COLLECTION, then return here to assign it to a slot.", 12, Color("c9bfd4"))
+    else:
+        _add_card_label(listing, "SELECTED: %s  #%d  •  %s  •  %s" % [
+            selected.get("name", "Unknown"), selected_uid, selected.get("rarity", "Common"), selected.get("trait", "")
+        ], 12, Color("f0dfb8"), true)
+
+    _make_section_title("RESONANCE SLOTS")
+    for slot in range(3):
+        var row := HBoxContainer.new()
+        listing.add_child(row)
+        var uid: int = int(economy.resonance_slots[slot])
+        var label := Label.new()
+        label.text = "SLOT %d: %s" % [slot + 1, _specimen_name(uid)]
+        label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        label.add_theme_color_override("font_color", Color("e2d9e8"))
+        row.add_child(label)
+
+        var assign := Button.new()
+        assign.text = "ASSIGN"
+        assign.disabled = selected.is_empty() or not economy.resonance_unlocked()
+        assign.pressed.connect(_assign.bind(slot))
+        row.add_child(assign)
+
+        var clear := Button.new()
+        clear.text = "CLEAR"
+        clear.disabled = uid < 0 or not economy.resonance_unlocked()
+        clear.pressed.connect(_clear.bind(slot))
+        row.add_child(clear)
+
 
 func _refresh_selection_mode() -> void:
     var target_recipe: Dictionary = economy.RECIPES.get(selection_target, {})
