@@ -274,8 +274,8 @@ func _handle_canvas_input(event: InputEvent) -> void:
             cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
 
 func _process(delta: float) -> void:
-    var was_refining := economy.refining_id
-    var was_synthesizing := economy.synthesis_id
+    var was_refining: String = economy.refining_id
+    var was_synthesizing: String = economy.synthesis_id
     economy.tick(delta)
     if was_refining != "" and economy.refining_id == "":
         _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
