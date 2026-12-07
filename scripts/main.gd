@@ -506,12 +506,19 @@ func _run_game_tick() -> void:
 
     if was_refining != "" and economy.refining_id == "":
         machine_completion_flash["Extractor"] = 1.0
+        var reagent_effect_color: Color = {
+            "void_ichor": Color("d64b68"),
+            "sepulchral_salts": Color("a879d6"),
+            "astral_residue": Color("55cde0")
+        }.get(was_refining, GREEN)
+        world.call("play_machine_effect", "Extractor", reagent_effect_color, true)
         _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
         if bestiary_panel.visible:
             bestiary_panel.call("refresh")
 
     if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
         machine_completion_flash["Tank"] = 1.0
+        world.call("play_machine_effect", "Tank", Color("c68aff"), true)
         if first_discovery and not economy.specimens.is_empty():
             _show_discovery(economy.specimens.back())
         else:
@@ -708,6 +715,7 @@ func _show_feedback(message: String, color: Color = GOLD) -> void:
 
 func _start_synthesis(id:String) -> void:
     if economy.start_synthesis(id):
+        world.call("play_machine_effect", "Tank", Color("b47ae8"), false)
         _show_feedback("SYNTHESIS STARTED  •  %s" % economy.RECIPES[id]["name"], GOLD)
         _refresh_economy()
     else:
@@ -715,6 +723,12 @@ func _start_synthesis(id:String) -> void:
 
 func _start_refining(id:String) -> void:
     if economy.start_refining(id):
+        var reagent_effect_color: Color = {
+            "void_ichor": Color("d64b68"),
+            "sepulchral_salts": Color("a879d6"),
+            "astral_residue": Color("55cde0")
+        }.get(id, GREEN)
+        world.call("play_machine_effect", "Extractor", reagent_effect_color, false)
         _show_feedback("REFINING STARTED  •  %s" % economy.REAGENTS[id]["name"], GREEN)
         _refresh_economy()
     elif economy.refining_id != "":
