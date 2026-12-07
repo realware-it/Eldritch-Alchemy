@@ -21,6 +21,7 @@ var upgrade_button: Button
 var offline_label: Label
 var refining_label: Label
 var refining_progress: ProgressBar
+var reagent_inventory_label: Label
 var synthesis_progress: ProgressBar
 var refining_buttons: Dictionary = {}
 var synthesis_buttons: Dictionary = {}
@@ -169,6 +170,8 @@ func _build_ui() -> void:
     refining_progress = _create_progress_bar(Color("c83d58"))
     detail.add_child(refining_progress)
     refinery_controls.append(refining_progress)
+    reagent_inventory_label = _add_text(detail, "REAGENTS  •  ICHOR 0  |  SALTS 0", 11, Color("b6a4c6"))
+    refinery_controls.append(reagent_inventory_label)
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
@@ -349,11 +352,21 @@ func _refresh_economy() -> void:
     else:
         refining_label.text = "REFINERY READY"
         refining_progress.value = 0.0
+    reagent_inventory_label.text = "REAGENTS  •  ICHOR %d  |  SALTS %d  |  RESIDUE %d" % [
+        int(economy.inventory["void_ichor"]),
+        int(economy.inventory["sepulchral_salts"]),
+        int(economy.inventory["astral_residue"])
+    ]
     for id in refining_buttons:
         var button: Button = refining_buttons[id]
-        button.disabled = economy.refining_id != "" or economy.essence < float(economy.REAGENTS[id]["cost"])
-        button.tooltip_text = "Owned: %d" % int(economy.inventory[id])
-        button.text = "%s  x%d  |  %d ESS" % [economy.REAGENTS[id]["name"],int(economy.inventory[id]),int(economy.REAGENTS[id]["cost"])]
+        var unlocked: bool = economy.is_reagent_unlocked(id)
+        button.disabled = not economy.can_refine(id)
+        if not unlocked:
+            button.text = "LOCKED  •  Discover Vhor'Keth"
+            button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
+        else:
+            button.text = "%s  x%d  |  %d ESS" % [economy.REAGENTS[id]["name"], int(economy.inventory[id]), int(economy.REAGENTS[id]["cost"])]
+            button.tooltip_text = "Owned: %d  •  %.1fs" % [int(economy.inventory[id]), economy.refining_duration(id)]
 
     if economy.synthesis_id != "":
         var synthesis_recipe: Dictionary = economy.RECIPES[economy.synthesis_id]
@@ -371,12 +384,19 @@ func _refresh_economy() -> void:
     for id in synthesis_buttons:
         var button: Button = synthesis_buttons[id]
         var recipe: Dictionary = economy.RECIPES[id]
+        if not economy.is_species_unlocked(id):
+            var unlock_text := "Discover Vhor'Keth" if id == "omm_raal" else "Discover Omm'Raal"
+            button.text = "LOCKED  •  " + unlock_text
+            button.tooltip_text = "Complete the previous species discovery to unlock this synthesis."
+            button.disabled = true
+            continue
         var needs: Dictionary = recipe["needs"]
         var ingredients: Array[String] = []
         for reagent in needs:
-            ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"],int(economy.inventory[reagent]),int(needs[reagent])])
-        button.text = "%s  (%ds)  %s" % [recipe["name"],int(recipe["seconds"]),", ".join(ingredients)]
+            ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"], int(economy.inventory[reagent]), int(needs[reagent])])
+        button.text = "%s  (%.0fs)  %s" % [recipe["name"], economy.synthesis_duration(id), ", ".join(ingredients)]
         button.disabled = not economy.can_synthesize(id)
+        button.tooltip_text = "Base power %d" % int(recipe["power"])
 
     _refresh_machine_states()
 
