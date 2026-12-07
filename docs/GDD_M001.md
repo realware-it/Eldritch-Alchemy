@@ -9,9 +9,9 @@ Discover Vhor'Keth, Omm'Raal, Thul'Vess; obtain at least one Rare-or-better spec
 
 ## Resources
 Primordial Essence: passive currency.
-Void Ichor: 100 Essence, 15 seconds, 1 unit.
-Sepulchral Salts: 150 Essence, 20 seconds, 1 unit.
-Astral Residue: 250 Essence, 30 seconds, 1 unit.
+Void Ichor: 350 Essence, 15 seconds, 1 unit.
+Sepulchral Salts: 600 Essence, 20 seconds, 1 unit.
+Astral Residue: 800 Essence, 30 seconds, 1 unit.
 Forbidden Knowledge: permanent discovery score, not spendable.
 
 ## Reactor economy
@@ -51,12 +51,12 @@ No Knowledge for duplicates.
 PvE/PvP/ranked, combat stats, relics, prestige, additional substances/species, genetic trees, expeditions and storefront systems. No implementation in M001.
 
 ## Milestones
-M001-A: isometric lab scaffold (committed; local runtime test pending).
-M001-B: idle economy and save (committed; local runtime test pending).
-M001-C: refinery and resources.
-M001-D: synthesis and 3 species.
-M001-E: bestiary and resonance.
-M001-F: balance, bugs, mobile portrait layout and stable slice.
+M001-A: isometric lab scaffold and fixed code-defined machine positions (implemented; runtime validation pending).
+M001-B: idle economy, autosave and capped offline progress (implemented; runtime validation pending).
+M001-C: three reagents, sequential refining and progressive unlocks (implemented; runtime validation pending).
+M001-D: three species, rarity rolls, species-specific traits and discovery rewards (implemented; runtime validation pending).
+M001-E: bestiary, three resonance slots, trait effects and specimen fusion (implemented; runtime validation pending).
+M001-F: visual effects, audio, mobile portrait layout, balance, regression tests and stable vertical slice (in progress).
 
 ## Open validation
 Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests.
