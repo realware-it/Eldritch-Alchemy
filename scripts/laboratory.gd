@@ -1,5 +1,6 @@
 extends Node2D
 
+const LAYOUT_SAVE_PATH := "user://eldritch_lab_layout.json"
 const TILE_W := 94.0
 const TILE_H := 47.0
 var machines: Array = []
@@ -37,8 +38,42 @@ func _machine_position(kind: String, cell: Vector2i) -> Vector2:
     return iso(cell) + _machine_offset(kind)
 
 func _ready() -> void:
+    _load_machine_layout()
     _setup_background()
     queue_redraw()
+
+func _load_machine_layout() -> void:
+    if not FileAccess.file_exists(LAYOUT_SAVE_PATH):
+        return
+    var file := FileAccess.open(LAYOUT_SAVE_PATH, FileAccess.READ)
+    if file == null:
+        return
+    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    if not (parsed is Dictionary):
+        return
+    var data: Dictionary = parsed
+    reactor_offset = _read_layout_offset(data, "Reactor", reactor_offset)
+    refinery_offset = _read_layout_offset(data, "Extractor", refinery_offset)
+    synthesis_offset = _read_layout_offset(data, "Tank", synthesis_offset)
+    grimoire_offset = _read_layout_offset(data, "Grimoire", grimoire_offset)
+
+func _read_layout_offset(data: Dictionary, key: String, fallback: Vector2) -> Vector2:
+    var value: Variant = data.get(key, [])
+    if value is Array and value.size() == 2:
+        return Vector2(float(value[0]), float(value[1]))
+    return fallback
+
+func _save_machine_layout() -> void:
+    var file := FileAccess.open(LAYOUT_SAVE_PATH, FileAccess.WRITE)
+    if file == null:
+        push_warning("Unable to save laboratory layout: " + LAYOUT_SAVE_PATH)
+        return
+    file.store_string(JSON.stringify({
+        "Reactor": [reactor_offset.x, reactor_offset.y],
+        "Extractor": [refinery_offset.x, refinery_offset.y],
+        "Tank": [synthesis_offset.x, synthesis_offset.y],
+        "Grimoire": [grimoire_offset.x, grimoire_offset.y]
+    }))
 
 func _setup_background() -> void:
     background_sprite = Sprite2D.new()
@@ -114,6 +149,8 @@ func drag_machine_to(world_pos: Vector2) -> void:
             break
 
 func end_machine_drag() -> void:
+    if dragging_machine != "":
+        _save_machine_layout()
     dragging_machine = ""
 
 func _selection_color(kind:String) -> Color:
