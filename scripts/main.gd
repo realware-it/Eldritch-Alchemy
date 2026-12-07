@@ -5,6 +5,8 @@ const PANEL := Color("22202d")
 const BORDER := Color("65536d")
 const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
+const GAME_TICK := 0.25
+var game_tick_accumulator := 0.0
 
 var viewport_area: Control
 var world: Node2D
@@ -42,6 +44,9 @@ var discovery_meta_label: Label
 var discovery_trait_label: Label
 var discovery_reward_label: Label
 var discovery_particles: CPUParticles2D
+var dev_panel: HBoxContainer
+var dev_reset_dialog: ConfirmationDialog
+var dev_mode_button: Button
 var machine_completion_flash: Dictionary = {"Extractor": 0.0, "Tank": 0.0}
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
@@ -89,6 +94,38 @@ func _build_ui() -> void:
     bestiary_button.custom_minimum_size = Vector2(55,30)
     bestiary_button.pressed.connect(_open_bestiary)
     header_row.add_child(bestiary_button)
+
+    dev_mode_button = Button.new()
+    dev_mode_button.text = "DEV MODE"
+    dev_mode_button.tooltip_text = "Show developer tools"
+    dev_mode_button.custom_minimum_size = Vector2(82, 30)
+    var dev_button_style := StyleBoxFlat.new()
+    dev_button_style.bg_color = Color("7d202b")
+    dev_button_style.border_color = Color("e45b68")
+    dev_button_style.set_border_width_all(1)
+    dev_button_style.set_corner_radius_all(4)
+    dev_mode_button.add_theme_stylebox_override("normal", dev_button_style)
+    dev_mode_button.add_theme_color_override("font_color", Color("fff0f0"))
+    dev_mode_button.pressed.connect(_toggle_dev_mode)
+    header_row.add_child(dev_mode_button)
+
+    dev_panel = HBoxContainer.new()
+    dev_panel.visible = false
+    var reset_button := Button.new()
+    reset_button.text = "RESET SAVE"
+    reset_button.tooltip_text = "Erase this save and restart from the beginning"
+    reset_button.add_theme_color_override("font_color", Color("ffb0b0"))
+    reset_button.pressed.connect(_request_game_reset)
+    dev_panel.add_child(reset_button)
+    header_row.add_child(dev_panel)
+
+    dev_reset_dialog = ConfirmationDialog.new()
+    dev_reset_dialog.title = "RESET GAME"
+    dev_reset_dialog.dialog_text = "This will permanently erase the current save and restart Eldritch Alchemy. Continue?"
+    dev_reset_dialog.ok_button_text = "RESET EVERYTHING"
+    dev_reset_dialog.confirmed.connect(_reset_game)
+    add_child(dev_reset_dialog)
+
     var content := VBoxContainer.new()
     content.size_flags_vertical = Control.SIZE_EXPAND_FILL
     content.add_theme_constant_override("separation", 0)
@@ -401,23 +438,11 @@ func _handle_canvas_input(event: InputEvent) -> void:
         cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
 
 func _process(delta: float) -> void:
-    var was_refining: String = economy.refining_id
-    var was_synthesizing: String = economy.synthesis_id
-    var first_discovery := was_synthesizing != "" and not economy.has_discovered(was_synthesizing)
-    economy.tick(delta)
-    if was_refining != "" and economy.refining_id == "":
-        machine_completion_flash["Extractor"] = 1.0
-        _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
-        if bestiary_panel.visible:
-            bestiary_panel.call("refresh")
-    if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
-        machine_completion_flash["Tank"] = 1.0
-        if first_discovery and not economy.specimens.is_empty():
-            _show_discovery(economy.specimens.back())
-        else:
-            _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
-        if bestiary_panel.visible:
-            bestiary_panel.call("refresh")
+    game_tick_accumulator += minf(delta, 1.0)
+    while game_tick_accumulator >= GAME_TICK:
+        _run_game_tick()
+        game_tick_accumulator -= GAME_TICK
+
     for machine_id in machine_completion_flash:
         machine_completion_flash[machine_id] = maxf(0.0, float(machine_completion_flash[machine_id]) - delta * 1.5)
     if toast_remaining > 0.0:
@@ -429,6 +454,28 @@ func _process(delta: float) -> void:
     if ui_elapsed >= 0.15:
         ui_elapsed = 0.0
         _refresh_economy()
+
+
+func _run_game_tick() -> void:
+    var was_refining: String = economy.refining_id
+    var was_synthesizing: String = economy.synthesis_id
+    var first_discovery := was_synthesizing != "" and not economy.has_discovered(was_synthesizing)
+    economy.tick(GAME_TICK)
+
+    if was_refining != "" and economy.refining_id == "":
+        machine_completion_flash["Extractor"] = 1.0
+        _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
+        if bestiary_panel.visible:
+            bestiary_panel.call("refresh")
+
+    if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
+        machine_completion_flash["Tank"] = 1.0
+        if first_discovery and not economy.specimens.is_empty():
+            _show_discovery(economy.specimens.back())
+        else:
+            _show_feedback("SPECIMEN CREATED  •  %s" % economy.last_result, GOLD)
+        if bestiary_panel.visible:
+            bestiary_panel.call("refresh")
 
 func _format_number(value: float) -> String:
     if value >= 1000000000.0:
@@ -519,6 +566,32 @@ func _refresh_machine_states() -> void:
     world.call("set_machine_activity", "Extractor", economy.refining_id != "", Color("d64b68"), float(machine_completion_flash.get("Extractor", 0.0)))
     world.call("set_machine_activity", "Tank", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("Tank", 0.0)))
     world.call("set_machine_activity", "Grimoire", false, Color("ff668f"), 0.0)
+
+func _toggle_dev_mode() -> void:
+    dev_panel.visible = not dev_panel.visible
+    dev_mode_button.text = "DEV ON" if dev_panel.visible else "DEV MODE"
+
+
+func _request_game_reset() -> void:
+    dev_reset_dialog.popup_centered()
+
+
+func _reset_game() -> void:
+    economy.reset_game()
+    game_tick_accumulator = 0.0
+    ui_elapsed = 0.0
+    toast_remaining = 0.0
+    toast_label.visible = false
+    discovery_overlay.visible = false
+    bestiary_panel.visible = false
+    for machine_id in machine_completion_flash:
+        machine_completion_flash[machine_id] = 0.0
+    cam.position = Vector2(0, -60)
+    cam.zoom = Vector2(1.55, 1.55)
+    _choose("Reactor")
+    _refresh_economy()
+    _show_feedback("NEW EXPERIMENT STARTED", Color("ff7777"))
+
 
 func _open_bestiary() -> void:
     bestiary_panel.call("open_bestiary")
