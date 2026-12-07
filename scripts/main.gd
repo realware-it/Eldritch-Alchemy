@@ -117,7 +117,7 @@ func _build_ui() -> void:
     vp.add_child(cam)
     world.call("set_machines",machines)
     var caption := Label.new()
-    caption.text = "DRAG • ZOOM • SELECT"
+    caption.text = "PAN • ZOOM • SELECT"
     caption.add_theme_font_size_override("font_size",12)
     caption.add_theme_color_override("font_color",GOLD)
     caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -268,7 +268,6 @@ func _choose(id:String)->void:
             return
 
 var dragging := false
-var dragging_machine := ""
 var last_mouse := Vector2.ZERO
 
 func _canvas_to_world(canvas_pos: Vector2) -> Vector2:
@@ -286,20 +285,13 @@ func _handle_canvas_input(event: InputEvent) -> void:
             if event.pressed:
                 dragging = true
                 last_mouse = event.position
-                dragging_machine = world.call("machine_at", _canvas_to_world(event.position))
-                if dragging_machine != "":
-                    _choose(dragging_machine)
-                    world.call("begin_machine_drag", dragging_machine, _canvas_to_world(event.position))
+                var clicked_machine: String = world.call("machine_at", _canvas_to_world(event.position))
+                if clicked_machine != "":
+                    _choose(clicked_machine)
             else:
-                if dragging_machine != "":
-                    world.call("end_machine_drag")
-                dragging_machine = ""
                 dragging = false
     elif event is InputEventMouseMotion and dragging:
-        if dragging_machine != "":
-            world.call("drag_machine_to", _canvas_to_world(event.position))
-        else:
-            cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
+        cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
 
 func _process(delta: float) -> void:
     var was_refining: String = economy.refining_id
