@@ -638,7 +638,7 @@ func _handle_canvas_input(event: InputEvent) -> void:
         cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
 
 func _process(delta: float) -> void:
-    game_tick_accumulator += minf(delta, 1.0)
+    game_tick_accumulator += maxf(delta, 0.0)
     while game_tick_accumulator >= GAME_TICK:
         _run_game_tick()
         game_tick_accumulator -= GAME_TICK
