@@ -256,11 +256,17 @@ func _build_ui() -> void:
     header_row.add_child(dev_panel)
 
     dev_tools_popup = PopupPanel.new()
-    dev_tools_popup.size = Vector2i(430, 560)
+    dev_tools_popup.name = "DeveloperToolbox"
+    dev_tools_popup.size = Vector2i(440, 640)
+    var dev_tools_scroll := ScrollContainer.new()
+    dev_tools_scroll.custom_minimum_size = Vector2(420, 620)
+    dev_tools_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    dev_tools_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    dev_tools_popup.add_child(dev_tools_scroll)
     var dev_tools_content := VBoxContainer.new()
-    dev_tools_content.custom_minimum_size = Vector2(410, 530)
-    dev_tools_content.add_theme_constant_override("separation", 8)
-    dev_tools_popup.add_child(dev_tools_content)
+    dev_tools_content.custom_minimum_size.x = 410
+    dev_tools_content.add_theme_constant_override("separation", 7)
+    dev_tools_scroll.add_child(dev_tools_content)
     var dev_tools_title := _add_text(dev_tools_content, "✦  DEVELOPER TOOLBOX  ✦", 18, GOLD, true)
     dev_tools_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     dev_tools_content.add_child(HSeparator.new())
@@ -275,14 +281,41 @@ func _build_ui() -> void:
     _add_dev_tool_button(dev_tools_content, "UNLOCK ALL SPECIES + RESOURCES", _dev_unlock_all)
     _add_dev_tool_button(dev_tools_content, "GRANT ONE OF EACH SPECIMEN", _dev_grant_all_specimens)
     dev_tools_content.add_child(HSeparator.new())
-    _add_text(dev_tools_content, "DISCOVERY CARD PREVIEWS", 13, Color("69d9c8"), true)
-    var preview_row := HBoxContainer.new()
-    preview_row.add_theme_constant_override("separation", 6)
-    dev_tools_content.add_child(preview_row)
-    _add_dev_tool_button(preview_row, "VHOR'KETH", _dev_preview_vhor)
-    _add_dev_tool_button(preview_row, "OMM'RAAL", _dev_preview_omm)
-    _add_dev_tool_button(preview_row, "THUL'VESS", _dev_preview_thul)
+    _add_text(dev_tools_content, "DISCOVERY CARD • SPECIES / RARITY", 13, Color("69d9c8"), true)
+    var rarity_names := ["Common", "Uncommon", "Rare", "Legendary"]
+    var species_names := {"vhor_keth":"VHOR'KETH", "omm_raal":"OMM'RAAL", "thul_vess":"THUL'VESS"}
+    for species_id in ["vhor_keth", "omm_raal", "thul_vess"]:
+        var preview_row := HBoxContainer.new()
+        preview_row.add_theme_constant_override("separation", 4)
+        dev_tools_content.add_child(preview_row)
+        for rarity_name in rarity_names:
+            var short_rarity := {"Common":"C", "Uncommon":"U", "Rare":"R", "Legendary":"L"}[rarity_name]
+            _add_dev_tool_button(preview_row, "%s %s" % [species_names[species_id], short_rarity], _dev_preview_specimen.bind(species_id, rarity_name))
+    dev_tools_content.add_child(HSeparator.new())
+    _add_text(dev_tools_content, "MACHINE EFFECTS & PARTICLES", 13, Color("e47783"), true)
+    var machine_row := HBoxContainer.new()
+    machine_row.add_theme_constant_override("separation", 4)
+    dev_tools_content.add_child(machine_row)
+    _add_dev_tool_button(machine_row, "REACTOR", _dev_test_machine.bind("Reactor"))
+    _add_dev_tool_button(machine_row, "REFINERY", _dev_test_machine.bind("Extractor"))
+    var machine_row_two := HBoxContainer.new()
+    machine_row_two.add_theme_constant_override("separation", 4)
+    dev_tools_content.add_child(machine_row_two)
+    _add_dev_tool_button(machine_row_two, "CHAMBER", _dev_test_machine.bind("Tank"))
+    _add_dev_tool_button(machine_row_two, "GRIMOIRE", _dev_test_machine.bind("Grimoire"))
+    dev_tools_content.add_child(HSeparator.new())
+    _add_text(dev_tools_content, "SOUND EFFECT TESTS", 13, Color("b58bea"), true)
+    var sound_events := ["click", "select", "start", "refine", "synthesis", "discovery", "upgrade", "error"]
+    for row_start in [0, 4]:
+        var sound_row := HBoxContainer.new()
+        sound_row.add_theme_constant_override("separation", 4)
+        dev_tools_content.add_child(sound_row)
+        for sound_index in range(row_start, row_start + 4):
+            var sound_name: String = sound_events[sound_index]
+            _add_dev_tool_button(sound_row, sound_name.to_upper(), _dev_test_sound.bind(sound_name))
     _add_dev_tool_button(dev_tools_content, "CLOSE TOOLBOX", func(): dev_tools_popup.hide())
+    # PopupPanel is a Window: it must be in the SceneTree before popup_centered().
+    get_tree().root.add_child(dev_tools_popup)
 
     dev_reset_dialog = ConfirmationDialog.new()
     dev_reset_dialog.title = "RESET GAME"
@@ -1112,7 +1145,7 @@ func _add_dev_tool_button(parent: Control, caption: String, action: Callable) ->
 
 func _open_dev_tools() -> void:
     play_sfx("click")
-    if dev_tools_popup != null:
+    if dev_tools_popup != null and is_instance_valid(dev_tools_popup) and dev_tools_popup.is_inside_tree():
         dev_tools_popup.popup_centered()
 
 
@@ -1203,17 +1236,13 @@ func _dev_grant_specimen(species_id: String) -> void:
     )
 
 
-func _dev_preview_specimen(species_id: String) -> void:
+func _dev_preview_specimen(species_id: String, rarity: String) -> void:
     var recipe: Dictionary = economy.RECIPES[species_id]
     var trait_pool: Array = economy.SPECIES_TRAITS[species_id]
-    var rarity := "Legendary"
-    var multiplier := 2.2
-    if species_id == "vhor_keth":
-        rarity = "Common"
-        multiplier = 1.0
-    elif species_id == "omm_raal":
-        rarity = "Rare"
-        multiplier = 1.6
+    var rarity_index := economy.RARITIES.find(rarity)
+    if rarity_index < 0:
+        rarity_index = 0
+    var multiplier: float = economy.MULTIPLIERS[rarity_index]
     var preview: Dictionary = {
         "uid": -1,
         "species": species_id,
@@ -1226,16 +1255,22 @@ func _dev_preview_specimen(species_id: String) -> void:
     _show_discovery(preview, false)
 
 
-func _dev_preview_vhor() -> void:
-    _dev_preview_specimen("vhor_keth")
+func _dev_test_sound(event_name: String) -> void:
+    play_sfx(event_name)
 
 
-func _dev_preview_omm() -> void:
-    _dev_preview_specimen("omm_raal")
-
-
-func _dev_preview_thul() -> void:
-    _dev_preview_specimen("thul_vess")
+func _dev_test_machine(machine_id: String) -> void:
+    var colors := {
+        "Reactor": Color("39ffe2"),
+        "Extractor": Color("a6ff67"),
+        "Tank": Color("c68aff"),
+        "Grimoire": Color("ff668f")
+    }
+    if world == null:
+        return
+    _choose(machine_id)
+    world.call("test_machine_effect", machine_id, colors.get(machine_id, Color.WHITE))
+    _show_feedback("%s EFFECT TEST" % machine_id.to_upper(), colors.get(machine_id, GOLD))
 
 
 func _toggle_dev_mode() -> void:
