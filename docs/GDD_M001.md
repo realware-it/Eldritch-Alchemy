@@ -66,7 +66,7 @@ M001-B: idle economy, autosave and capped offline progress (implemented; runtime
 M001-C: three reagents, sequential refining and progressive unlocks (implemented; runtime validation pending).
 M001-D: three species, rarity rolls, species-specific traits and discovery rewards (implemented; runtime validation pending).
 M001-E: bestiary, three resonance slots, trait effects and specimen fusion (implemented; runtime validation pending).
-M001-F: visual effects, audio, mobile portrait layout, balance, regression tests and stable vertical slice (in progress). The fixed 4 Hz simulation clock now has a thin live progress indicator.
+M001-F: visual effects, audio, mobile portrait layout, balance, regression tests and stable vertical slice (in progress). The simulation clock now advances in 5-second steps, shown by a framed Grimoire-pink progress bar with a centered duration badge. Economy jobs still advance by elapsed seconds, so the existing 15/20/30/45/60-second recipes retain their intended durations.
 
 ## Open validation
 Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests.
@@ -95,6 +95,6 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 - F5 — Vertical-slice checkpoint: test all three species, rarity rolls, resonance, window sizing and a complete 60–120 minute progression loop.
 - M002 — Research and temporal calibration:
   - Activate the Grimoire Abstractor as a Forbidden Knowledge/research system only after the M001 slice is stable.
-  - Add a Chronal Calibration research branch: upgrades increase simulation speed by shortening the interval between game ticks. Keep the tick clock and its progress indicator synchronized, and balance production, refining and synthesis together.
+  - Add a Chronal Calibration research branch: upgrades can shorten the 5-second simulation interval. Keep the tick clock and its progress indicator synchronized, and preserve real-time economy rates across production, refining and synthesis.
 
 Implementation rule: each milestone must remain playable; do not introduce combat, prestige, expeditions or extra currencies before the M001 vertical slice is validated.
