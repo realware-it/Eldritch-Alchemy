@@ -15,6 +15,7 @@ var completion_particles: CPUParticles2D
 var reactor_bubbles: CPUParticles2D
 var reactor_glow: Sprite2D
 var reactor_has_life := false
+var test_activity_remaining: Dictionary = {}
 var SPRITES: Dictionary = {}
 const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
 
@@ -239,6 +240,7 @@ func set_machine_activity(kind: String, active: bool, activity_color: Color, com
 func test_machine_effect(kind: String, tint: Color) -> void:
     if not sprite_nodes.has(kind):
         return
+    test_activity_remaining[kind] = 2.5
     set_machine_activity(kind, true, tint, 0.85)
     if completion_particles == null:
         return
@@ -276,6 +278,17 @@ func _process(delta:float) -> void:
             "Grimoire":
                 sprite.position.y += sin(total_time * 1.1) * 1.6
                 sprite.rotation = sin(total_time * 0.7) * 0.008
+    for kind in test_activity_remaining.keys():
+        var remaining := float(test_activity_remaining[kind]) - delta
+        if remaining <= 0.0:
+            test_activity_remaining.erase(kind)
+            continue
+        test_activity_remaining[kind] = remaining
+        if sprite_nodes.has(kind):
+            var test_sprite: Sprite2D = sprite_nodes[kind]
+            var test_material := test_sprite.material as ShaderMaterial
+            test_material.set_shader_parameter("activity", 1.0)
+            test_material.set_shader_parameter("completion", clampf(remaining / 2.5, 0.0, 1.0))
     queue_redraw()
 
 func iso(cell:Vector2i)->Vector2:
