@@ -628,9 +628,6 @@ func _choose(id:String)->void:
             world.call("select_machine",id)
             return
 
-var dragging := false
-var last_mouse := Vector2.ZERO
-
 func _canvas_to_world(canvas_pos: Vector2) -> Vector2:
     var vp: Viewport = cam.get_viewport()
     var local: Vector2 = canvas_pos * Vector2(vp.size) / viewport_area.size
@@ -644,17 +641,10 @@ func _handle_canvas_input(event: InputEvent) -> void:
         elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
             play_sfx("click")
             cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.55, 1.55), Vector2(2.2, 2.2))
-        elif event.button_index == MOUSE_BUTTON_LEFT:
-            if event.pressed:
-                dragging = true
-                last_mouse = event.position
-                var clicked_machine: String = world.call("machine_at", _canvas_to_world(event.position))
-                if clicked_machine != "":
-                    _choose(clicked_machine)
-            else:
-                dragging = false
-    elif event is InputEventMouseMotion and dragging:
-        cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
+        elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+            var clicked_machine: String = world.call("machine_at", _canvas_to_world(event.position))
+            if clicked_machine != "":
+                _choose(clicked_machine)
 
 func _setup_music() -> void:
     music_player = AudioStreamPlayer.new()
