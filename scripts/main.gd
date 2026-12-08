@@ -847,7 +847,14 @@ func _format_number(value: float) -> String:
     return "%.1f" % value
 
 func _refresh_economy() -> void:
-    essence_label.text = _format_number(economy.essence) + " ESS"
+    # UI can be refreshed by signals during initialization; recover a missing level label safely.
+    if detail == null:
+        return
+    if level_label == null or not is_instance_valid(level_label):
+        level_label = _add_text(detail, "REACTOR LV. 1", 15, GOLD, true)
+        reactor_controls.append(level_label)
+    if essence_label != null and is_instance_valid(essence_label):
+        essence_label.text = _format_number(economy.essence) + " ESS"
     level_label.text = "REACTOR LV. %d" % economy.extractor_level
     rate_label.text = "PRODUCTION  %s / SEC" % _format_number(economy.production_rate())
     upgrade_button.text = "UPGRADE REACTOR  (%s)" % _format_number(float(economy.upgrade_cost()))
