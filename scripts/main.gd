@@ -7,6 +7,15 @@ const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
 const GAME_TICK := 0.25
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
+const CREATURE_TEXTURES := {
+    "vhor_keth": preload("res://assets/creatures/vhor_keth.png"),
+    "omm_raal": preload("res://assets/creatures/omm_raal.png"),
+    "thul_vess": preload("res://assets/creatures/thul_vess.png")
+}
+const RITUAL_CIRCLE_TEXTURE = preload("res://assets/effects/ritual_circle.png")
+const GREEN_PARTICLES_TEXTURE = preload("res://assets/effects/green_particles.png")
+const PURPLE_PARTICLES_TEXTURE = preload("res://assets/effects/purple_particles.png")
+const OCCULT_CARD_FRAME_TEXTURE = preload("res://assets/ui/occult_card_frame.png")
 var game_tick_accumulator := 0.0
 var tick_progress_bar: ProgressBar
 
@@ -41,6 +50,11 @@ var toast_remaining := 0.0
 var discovery_overlay: Control
 var discovery_card: PanelContainer
 var discovery_symbol_label: Label
+var discovery_creature_texture: TextureRect
+var discovery_ritual_texture: TextureRect
+var discovery_frame_texture: TextureRect
+var green_particle_atlas: AtlasTexture
+var purple_particle_atlas: AtlasTexture
 var discovery_name_label: Label
 var discovery_meta_label: Label
 var discovery_trait_label: Label
@@ -331,8 +345,16 @@ func _build_discovery_overlay() -> void:
     discovery_particles.gravity = Vector2(0, 18)
     discovery_particles.initial_velocity_min = 45.0
     discovery_particles.initial_velocity_max = 155.0
-    discovery_particles.scale_amount_min = 1.2
-    discovery_particles.scale_amount_max = 3.2
+    discovery_particles.scale_amount_min = 0.16
+    discovery_particles.scale_amount_max = 0.30
+    discovery_particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    green_particle_atlas = AtlasTexture.new()
+    green_particle_atlas.atlas = GREEN_PARTICLES_TEXTURE
+    green_particle_atlas.region = Rect2(1129, 559, 48, 48)
+    purple_particle_atlas = AtlasTexture.new()
+    purple_particle_atlas.atlas = PURPLE_PARTICLES_TEXTURE
+    purple_particle_atlas.region = Rect2(1084, 606, 48, 48)
+    discovery_particles.texture = green_particle_atlas
     discovery_particles.emitting = false
     discovery_overlay.add_child(discovery_particles)
 
@@ -341,7 +363,7 @@ func _build_discovery_overlay() -> void:
     discovery_overlay.add_child(center)
 
     discovery_card = PanelContainer.new()
-    discovery_card.custom_minimum_size = Vector2(310, 420)
+    discovery_card.custom_minimum_size = Vector2(310, 465)
     discovery_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     discovery_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
@@ -353,9 +375,29 @@ func _build_discovery_overlay() -> void:
     discovery_card.add_theme_stylebox_override("panel", card_style)
     center.add_child(discovery_card)
 
+    # A single surface lets the decorative frame sit behind the live card content.
+    var card_surface := Control.new()
+    card_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    card_surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    discovery_card.add_child(card_surface)
+
+    discovery_frame_texture = TextureRect.new()
+    discovery_frame_texture.texture = OCCULT_CARD_FRAME_TEXTURE
+    discovery_frame_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    discovery_frame_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    discovery_frame_texture.stretch_mode = TextureRect.STRETCH_SCALE
+    discovery_frame_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    discovery_frame_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    card_surface.add_child(discovery_frame_texture)
+
     var card_content := VBoxContainer.new()
+    card_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    card_content.offset_left = 25
+    card_content.offset_top = 34
+    card_content.offset_right = -25
+    card_content.offset_bottom = -34
     card_content.add_theme_constant_override("separation", 10)
-    discovery_card.add_child(card_content)
+    card_surface.add_child(card_content)
 
     discovery_eyebrow_label = _add_text(card_content, "✦  SPECIMEN MANIFESTED  ✦", 13, GOLD, true)
     discovery_eyebrow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -370,10 +412,42 @@ func _build_discovery_overlay() -> void:
     art.add_theme_stylebox_override("panel", art_style)
     card_content.add_child(art)
 
-    discovery_symbol_label = _add_text(art, "◈", 76, Color("69e5d0"), true)
+    var art_content := Control.new()
+    art_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    art_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    art.add_child(art_content)
+
+    discovery_ritual_texture = TextureRect.new()
+    discovery_ritual_texture.texture = RITUAL_CIRCLE_TEXTURE
+    discovery_ritual_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    discovery_ritual_texture.offset_left = 12
+    discovery_ritual_texture.offset_top = 2
+    discovery_ritual_texture.offset_right = -12
+    discovery_ritual_texture.offset_bottom = -2
+    discovery_ritual_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    discovery_ritual_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    discovery_ritual_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    discovery_ritual_texture.modulate = Color(1, 1, 1, 0.42)
+    discovery_ritual_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    art_content.add_child(discovery_ritual_texture)
+
+    discovery_creature_texture = TextureRect.new()
+    discovery_creature_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    discovery_creature_texture.offset_left = 12
+    discovery_creature_texture.offset_top = 4
+    discovery_creature_texture.offset_right = -12
+    discovery_creature_texture.offset_bottom = -4
+    discovery_creature_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    discovery_creature_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    discovery_creature_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    discovery_creature_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    art_content.add_child(discovery_creature_texture)
+
+    discovery_symbol_label = _add_text(art_content, "◈", 76, Color("69e5d0"), true)
     discovery_symbol_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     discovery_symbol_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     discovery_symbol_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    discovery_symbol_label.visible = false
 
     discovery_name_label = _add_text(card_content, "VHOR'KETH", 25, GOLD, true)
     discovery_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -727,8 +801,14 @@ func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void
     discovery_eyebrow_label.text = "✦  FIRST DISCOVERY  ✦" if first_discovery else "✦  SPECIMEN MANIFESTED  ✦"
     discovery_eyebrow_label.add_theme_color_override("font_color", GOLD if first_discovery else species_accent)
     discovery_name_label.text = str(specimen.get("name", "UNKNOWN")).to_upper()
+    discovery_creature_texture.texture = CREATURE_TEXTURES.get(species)
+    discovery_creature_texture.visible = discovery_creature_texture.texture != null
+    discovery_symbol_label.visible = not discovery_creature_texture.visible
     discovery_symbol_label.text = symbol
     discovery_symbol_label.add_theme_color_override("font_color", species_accent)
+    discovery_ritual_texture.modulate = Color(species_accent.r, species_accent.g, species_accent.b, 0.34)
+    discovery_ritual_texture.rotation = -0.08
+    discovery_particles.texture = green_particle_atlas if species == "vhor_keth" else purple_particle_atlas
     discovery_meta_label.text = "%s  •  POWER %d" % [rarity.to_upper(), int(specimen.get("power", 0))]
     discovery_meta_label.add_theme_color_override("font_color", rarity_accent)
     discovery_trait_label.text = "TRAIT: " + str(specimen.get("trait", "UNKNOWN")).to_upper()
@@ -747,7 +827,9 @@ func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void
     discovery_card.pivot_offset = discovery_card.size * 0.5
     discovery_symbol_label.scale = Vector2(0.55, 0.55)
     discovery_symbol_label.rotation = deg_to_rad(-18.0)
-    discovery_particles.color = rarity_accent
+    discovery_creature_texture.modulate.a = 0.0
+    discovery_ritual_texture.scale = Vector2(0.88, 0.88)
+    discovery_particles.color = species_accent
     discovery_particles.amount = 110 if rarity == "Legendary" else (88 if rarity == "Rare" else 72)
     discovery_particles.position = get_viewport_rect().size * 0.5
     discovery_particles.emitting = false
@@ -759,6 +841,9 @@ func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void
     reveal.tween_property(discovery_card, "rotation", 0.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     reveal.tween_property(discovery_symbol_label, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
     reveal.tween_property(discovery_symbol_label, "rotation", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    reveal.tween_property(discovery_creature_texture, "modulate:a", 1.0, 0.42)
+    reveal.tween_property(discovery_ritual_texture, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    reveal.tween_property(discovery_ritual_texture, "rotation", 0.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
     discovery_particles.emitting = true
 
 
