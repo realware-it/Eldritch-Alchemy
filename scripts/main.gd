@@ -7,15 +7,11 @@ const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
 const GAME_TICK := 0.25
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
-const CREATURE_TEXTURES := {
-    "vhor_keth": preload("res://assets/creatures/vhor_keth.png"),
-    "omm_raal": preload("res://assets/creatures/omm_raal.png"),
-    "thul_vess": preload("res://assets/creatures/thul_vess.png")
-}
-const RITUAL_CIRCLE_TEXTURE = preload("res://assets/effects/ritual_circle.png")
-const GREEN_PARTICLES_TEXTURE = preload("res://assets/effects/green_particles.png")
-const PURPLE_PARTICLES_TEXTURE = preload("res://assets/effects/purple_particles.png")
-const OCCULT_CARD_FRAME_TEXTURE = preload("res://assets/ui/occult_card_frame.png")
+var creature_textures: Dictionary = {}
+var ritual_circle_texture: Texture2D
+var green_particles_texture: Texture2D
+var purple_particles_texture: Texture2D
+var occult_card_frame_texture: Texture2D
 var game_tick_accumulator := 0.0
 var tick_progress_bar: ProgressBar
 
@@ -75,10 +71,31 @@ var machines := [
 
 func _ready() -> void:
     get_window().min_size = Vector2i(360, 640)
+    _load_art_assets()
     economy.load_game()
     _build_ui()
     _choose("Reactor")
     _refresh_economy()
+
+func _load_art_assets() -> void:
+    creature_textures = {
+        "vhor_keth": _load_png_texture("res://assets/creatures/vhor_keth.png"),
+        "omm_raal": _load_png_texture("res://assets/creatures/omm_raal.png"),
+        "thul_vess": _load_png_texture("res://assets/creatures/thul_vess.png")
+    }
+    ritual_circle_texture = _load_png_texture("res://assets/effects/ritual_circle.png")
+    green_particles_texture = _load_png_texture("res://assets/effects/green_particles.png")
+    purple_particles_texture = _load_png_texture("res://assets/effects/purple_particles.png")
+    occult_card_frame_texture = _load_png_texture("res://assets/ui/occult_card_frame.png")
+
+
+func _load_png_texture(path: String) -> Texture2D:
+    var image := Image.load_from_file(path)
+    if image == null or image.is_empty():
+        push_warning("Unable to load image asset: " + path)
+        return null
+    return ImageTexture.create_from_image(image)
+
 
 func _build_ui() -> void:
     var background := ColorRect.new()
@@ -349,10 +366,10 @@ func _build_discovery_overlay() -> void:
     discovery_particles.scale_amount_max = 0.30
     discovery_particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     green_particle_atlas = AtlasTexture.new()
-    green_particle_atlas.atlas = GREEN_PARTICLES_TEXTURE
+    green_particle_atlas.atlas = green_particles_texture
     green_particle_atlas.region = Rect2(1129, 559, 48, 48)
     purple_particle_atlas = AtlasTexture.new()
-    purple_particle_atlas.atlas = PURPLE_PARTICLES_TEXTURE
+    purple_particle_atlas.atlas = purple_particles_texture
     purple_particle_atlas.region = Rect2(1084, 606, 48, 48)
     discovery_particles.texture = green_particle_atlas
     discovery_particles.emitting = false
@@ -382,7 +399,7 @@ func _build_discovery_overlay() -> void:
     discovery_card.add_child(card_surface)
 
     discovery_frame_texture = TextureRect.new()
-    discovery_frame_texture.texture = OCCULT_CARD_FRAME_TEXTURE
+    discovery_frame_texture.texture = occult_card_frame_texture
     discovery_frame_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     discovery_frame_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     discovery_frame_texture.stretch_mode = TextureRect.STRETCH_SCALE
@@ -418,7 +435,7 @@ func _build_discovery_overlay() -> void:
     art.add_child(art_content)
 
     discovery_ritual_texture = TextureRect.new()
-    discovery_ritual_texture.texture = RITUAL_CIRCLE_TEXTURE
+    discovery_ritual_texture.texture = ritual_circle_texture
     discovery_ritual_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     discovery_ritual_texture.offset_left = 12
     discovery_ritual_texture.offset_top = 2
@@ -801,7 +818,7 @@ func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void
     discovery_eyebrow_label.text = "✦  FIRST DISCOVERY  ✦" if first_discovery else "✦  SPECIMEN MANIFESTED  ✦"
     discovery_eyebrow_label.add_theme_color_override("font_color", GOLD if first_discovery else species_accent)
     discovery_name_label.text = str(specimen.get("name", "UNKNOWN")).to_upper()
-    discovery_creature_texture.texture = CREATURE_TEXTURES.get(species)
+    discovery_creature_texture.texture = creature_textures.get(species)
     discovery_creature_texture.visible = discovery_creature_texture.texture != null
     discovery_symbol_label.visible = not discovery_creature_texture.visible
     discovery_symbol_label.text = symbol
