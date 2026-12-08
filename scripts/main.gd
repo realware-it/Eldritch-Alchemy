@@ -943,7 +943,8 @@ func _refresh_economy() -> void:
     for id in refining_buttons:
         var button: Button = refining_buttons[id]
         var unlocked: bool = economy.is_reagent_unlocked(id)
-        button.disabled = not economy.can_refine(id)
+        # Keep unlocked reagents selectable even when unaffordable, so their details remain accessible.
+        button.disabled = not unlocked
         if not unlocked:
             button.text = "ASTRAL\nRESIDUE\nLOCKED"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
