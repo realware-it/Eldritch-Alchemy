@@ -951,6 +951,7 @@ func _refresh_machine_states() -> void:
     if world == null:
         return
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
+    world.call("set_reactor_life", not economy.discovered_species.is_empty())
     world.call("set_machine_activity", "Extractor", economy.refining_id != "", Color("d64b68"), float(machine_completion_flash.get("Extractor", 0.0)))
     world.call("set_machine_activity", "Tank", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("Tank", 0.0)))
     world.call("set_machine_activity", "Grimoire", false, Color("ff668f"), 0.0)
