@@ -330,7 +330,8 @@ func _build_ui() -> void:
     root.add_child(content)
     var center := PanelContainer.new()
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    center.size_flags_vertical = Control.SIZE_FILL
+    center.custom_minimum_size.y = 430
     _style(center,Color("171b25"), 2)
     content.add_child(center)
     viewport_area = Control.new()
@@ -347,7 +348,7 @@ func _build_ui() -> void:
     viewport_area.add_child(sub)
     var vp := SubViewport.new()
     vp.transparent_bg = false
-    vp.size = Vector2i(720,850)
+    vp.size = Vector2i(720,430)
     vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     vp.gui_disable_input = true
     sub.add_child(vp)
@@ -355,8 +356,8 @@ func _build_ui() -> void:
     world.set_script(load("res://scripts/laboratory.gd"))
     vp.add_child(world)
     cam = Camera2D.new()
-    cam.position = Vector2(0,-60)
-    cam.zoom = Vector2(1.55,1.55)
+    cam.position = Vector2(0,-25)
+    cam.zoom = Vector2(1.35,1.35)
     cam.enabled = true
     vp.add_child(cam)
     world.call("set_machines",machines)
@@ -382,13 +383,15 @@ func _build_ui() -> void:
         shortcuts.add_child(button)
     var sidebar := PanelContainer.new()
     sidebar.custom_minimum_size.y = 0
+    sidebar.size_flags_vertical = Control.SIZE_EXPAND_FILL
     _style(sidebar,PANEL, 6)
     content.add_child(sidebar)
     var scroller := ScrollContainer.new()
-    scroller.custom_minimum_size.y = 220
+    scroller.custom_minimum_size.y = 0
     scroller.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    scroller.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    scroller.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
     sidebar.add_child(scroller)
     detail = VBoxContainer.new()
     detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1130,7 +1133,7 @@ func _refresh_machine_states() -> void:
     if world == null:
         return
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
-    world.call("set_reactor_life", not economy.discovered_species.is_empty())
+    world.call("set_reactor_life", true)
     world.call("set_machine_activity", "Extractor", economy.refining_id != "", Color("d64b68"), float(machine_completion_flash.get("Extractor", 0.0)))
     world.call("set_machine_activity", "Tank", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("Tank", 0.0)))
     world.call("set_machine_activity", "Grimoire", false, Color("ff668f"), 0.0)
