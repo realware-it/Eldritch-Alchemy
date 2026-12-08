@@ -748,6 +748,7 @@ func _build_audio_popup() -> void:
 
 
 func _open_audio_settings() -> void:
+    play_sfx("click")
     audio_popup.popup_centered()
 
 
@@ -959,6 +960,7 @@ func _refresh_machine_states() -> void:
     world.call("set_machine_activity", "Grimoire", false, Color("ff668f"), 0.0)
 
 func _toggle_dev_mode() -> void:
+    play_sfx("click")
     dev_panel.visible = not dev_panel.visible
     dev_mode_button.text = "DEV ON" if dev_panel.visible else "DEV MODE"
 
@@ -985,6 +987,7 @@ func _reset_game() -> void:
 
 
 func _open_bestiary() -> void:
+    play_sfx("click")
     if bestiary_panel == null or not bestiary_panel.has_method("open_bestiary"):
         push_error("Bestiary script was not initialized. Check scripts/bestiary.gd for parse errors.")
         return
@@ -1066,6 +1069,7 @@ func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void
 
 
 func _close_discovery() -> void:
+    play_sfx("click")
     if discovery_overlay == null:
         return
     var tween := create_tween()
