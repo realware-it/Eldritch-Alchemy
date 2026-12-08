@@ -27,6 +27,7 @@ var audio_popup: PopupPanel
 var music_volume_slider: HSlider
 var sfx_volume_slider: HSlider
 var sfx_enabled_button: CheckButton
+var music_enabled_button: CheckButton
 
 var viewport_area: Control
 var world: Node2D
@@ -714,8 +715,13 @@ func _build_audio_popup() -> void:
     var heading := _add_text(panel, "AUDIO SETTINGS", 13, GOLD, true)
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-    var music_label := _add_text(panel, "MUSIC VOLUME", 10, Color("d8c6d4"), true)
-    panel.add_child(music_label)
+    var music_enabled := CheckButton.new()
+    music_enabled.text = "Music enabled"
+    music_enabled.button_pressed = true
+    music_enabled.toggled.connect(_set_music_enabled)
+    panel.add_child(music_enabled)
+    music_enabled_button = music_enabled
+    _add_text(panel, "MUSIC VOLUME", 10, Color("d8c6d4"), true)
     music_volume_slider = HSlider.new()
     music_volume_slider.min_value = -30.0
     music_volume_slider.max_value = 0.0
@@ -724,8 +730,7 @@ func _build_audio_popup() -> void:
     music_volume_slider.value_changed.connect(_set_music_volume)
     panel.add_child(music_volume_slider)
 
-    var sfx_label := _add_text(panel, "SOUND EFFECTS", 10, Color("d8c6d4"), true)
-    panel.add_child(sfx_label)
+    _add_text(panel, "SOUND EFFECTS", 10, Color("d8c6d4"), true)
     sfx_volume_slider = HSlider.new()
     sfx_volume_slider.min_value = -30.0
     sfx_volume_slider.max_value = 0.0
@@ -749,6 +754,18 @@ func _open_audio_settings() -> void:
 func _set_music_volume(value: float) -> void:
     if music_player != null:
         music_player.volume_db = value
+
+
+func _set_music_enabled(enabled: bool) -> void:
+    if music_player == null:
+        return
+    if enabled:
+        if music_player.stream == null:
+            _play_next_music()
+        elif not music_player.playing:
+            music_player.play()
+    else:
+        music_player.stop()
 
 
 func _set_sfx_volume(value: float) -> void:
