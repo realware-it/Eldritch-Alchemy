@@ -256,7 +256,6 @@ func _build_ui() -> void:
     header_row.add_child(dev_panel)
 
     dev_tools_popup = PopupPanel.new()
-    dev_tools_popup.title = "DEVELOPER TOOLBOX"
     dev_tools_popup.size = Vector2i(430, 560)
     var dev_tools_content := VBoxContainer.new()
     dev_tools_content.custom_minimum_size = Vector2(410, 530)
