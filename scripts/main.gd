@@ -364,7 +364,7 @@ func _build_ui() -> void:
         button.expand_icon = false
         button.icon = reagent_textures.get(id) as Texture2D
         button.add_theme_font_size_override("font_size", 12)
-        var short_name: String = str({"void_ichor":"ICHOR", "sepulchral_salts":"SALTS", "astral_residue":"RESIDUE"}[id])
+        var short_name: String = _reagent_short_name(str(id))
         button.text = "%s\n0 • %d ESS" % [short_name, int(recipe["cost"])]
         button.tooltip_text = "%s • %ds to refine" % [recipe["name"], int(recipe["seconds"])]
         _style_choice_button(button, reagent_colors[id])
@@ -967,7 +967,7 @@ func _refresh_economy() -> void:
             button.text = "RESIDUE\nLOCKED"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
         else:
-            var short_name: String = str({"void_ichor":"ICHOR", "sepulchral_salts":"SALTS", "astral_residue":"RESIDUE"}[id])
+            var short_name: String = _reagent_short_name(str(id))
             button.text = "%s\n%d • %d ESS" % [
                 short_name, int(economy.inventory[id]), int(economy.REAGENTS[id]["cost"])
             ]
@@ -1218,6 +1218,17 @@ func _select_refining(id: String) -> void:
     selected_reagent_id = id
     _update_reagent_detail(id)
     _start_refining(id)
+
+func _reagent_short_name(id: String) -> String:
+    match id:
+        "void_ichor":
+            return "ICHOR"
+        "sepulchral_salts":
+            return "SALTS"
+        "astral_residue":
+            return "RESIDUE"
+    return "REAGENT"
+
 
 func _update_reagent_detail(id: String) -> void:
     if reagent_detail_label == null or not is_instance_valid(reagent_detail_label):
