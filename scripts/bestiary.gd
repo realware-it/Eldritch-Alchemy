@@ -19,16 +19,8 @@ var page_buttons: Dictionary = {}
 var current_page := "bestiary"
 
 const SPECIES_ORDER := ["vhor_keth", "omm_raal", "thul_vess"]
-const CREATURE_TEXTURES := {
-    "vhor_keth": preload("res://assets/creatures/vhor_keth.png"),
-    "omm_raal": preload("res://assets/creatures/omm_raal.png"),
-    "thul_vess": preload("res://assets/creatures/thul_vess.png")
-}
-const SPECIES_ICON_TEXTURES := {
-    "vhor_keth": preload("res://assets/icons/vhor_keth_icon.png"),
-    "omm_raal": preload("res://assets/icons/omm_raal_icon.png"),
-    "thul_vess": preload("res://assets/icons/thul_vess_icon.png")
-}
+var creature_textures: Dictionary = {}
+var species_icon_textures: Dictionary = {}
 const SPECIES_META := {
     "vhor_keth": {"symbol":"◈", "color":Color("69d9c8"), "description":"The first entity drawn from the primordial reagents."},
     "omm_raal": {"symbol":"✧", "color":Color("b58bea"), "description":"A buried intelligence awakened by Astral Residue."},
@@ -39,6 +31,7 @@ func setup(source: Variant) -> void:
     economy = source
 
 func _ready() -> void:
+    _load_art_assets()
     visible = false
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var style := StyleBoxFlat.new()
@@ -102,6 +95,27 @@ func _ready() -> void:
     listing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     listing.add_theme_constant_override("separation", 10)
     scroll.add_child(listing)
+
+func _load_art_assets() -> void:
+    creature_textures = {
+        "vhor_keth": _load_png_texture("res://assets/creatures/vhor_keth.png"),
+        "omm_raal": _load_png_texture("res://assets/creatures/omm_raal.png"),
+        "thul_vess": _load_png_texture("res://assets/creatures/thul_vess.png")
+    }
+    species_icon_textures = {
+        "vhor_keth": _load_png_texture("res://assets/icons/vhor_keth_icon.png"),
+        "omm_raal": _load_png_texture("res://assets/icons/omm_raal_icon.png"),
+        "thul_vess": _load_png_texture("res://assets/icons/thul_vess_icon.png")
+    }
+
+
+func _load_png_texture(path: String) -> Texture2D:
+    var image := Image.load_from_file(path)
+    if image == null or image.is_empty():
+        push_warning("Unable to load image asset: " + path)
+        return null
+    return ImageTexture.create_from_image(image)
+
 
 func _style_page_tab(tab: Button) -> void:
     var normal := StyleBoxFlat.new()
@@ -305,7 +319,7 @@ func _make_creature_record_card(species_id: String, discovered: bool, count: int
         creature_art.offset_top = 4
         creature_art.offset_right = -4
         creature_art.offset_bottom = -4
-        creature_art.texture = CREATURE_TEXTURES.get(species_id)
+        creature_art.texture = creature_textures.get(species_id)
         creature_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         creature_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         creature_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -420,7 +434,7 @@ func _refresh_collection_page() -> void:
         specimen_row.add_theme_constant_override("separation", 8)
         card.add_child(specimen_row)
         var specimen_icon := TextureRect.new()
-        specimen_icon.texture = SPECIES_ICON_TEXTURES.get(str(specimen.get("species", "")))
+        specimen_icon.texture = species_icon_textures.get(str(specimen.get("species", "")))
         specimen_icon.custom_minimum_size = Vector2(48, 48)
         specimen_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         specimen_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -549,7 +563,7 @@ func _refresh_selection_mode() -> void:
         pick_row.add_theme_constant_override("separation", 8)
         card.add_child(pick_row)
         var pick_icon := TextureRect.new()
-        pick_icon.texture = SPECIES_ICON_TEXTURES.get(species_id)
+        pick_icon.texture = species_icon_textures.get(species_id)
         pick_icon.custom_minimum_size = Vector2(42, 42)
         pick_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         pick_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
