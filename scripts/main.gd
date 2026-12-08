@@ -909,18 +909,23 @@ func _refresh_economy() -> void:
             ]
             button.tooltip_text = "Owned: %d  •  %.1fs to refine" % [int(economy.inventory[id]), economy.refining_duration(id)]
 
-    if economy.synthesis_id != "":
-        var synthesis_recipe: Dictionary = economy.RECIPES[economy.synthesis_id]
-        var synthesis_total: float = economy.synthesis_duration(economy.synthesis_id)
-        var synthesis_left: float = maxf(0.0, economy.synthesis_remaining)
-        synthesis_label.text = "SYNTHESIZING: %s  %.0fs" % [synthesis_recipe["name"], ceil(synthesis_left)]
-        synthesis_progress.max_value = synthesis_total
-        synthesis_progress.value = clampf(synthesis_total - synthesis_left, 0.0, synthesis_total)
-    elif economy.last_result != "":
-        synthesis_progress.value = 0.0
-        synthesis_label.text = "LATEST: " + economy.last_result
-    else:
-        synthesis_label.text = "SYNTHESIS READY"
+    # Bestiary/economy signals can arrive while the sidebar is still being built.
+    # Update synthesis controls only after both references exist.
+    if synthesis_label != null and is_instance_valid(synthesis_label):
+        if economy.synthesis_id != "":
+            var synthesis_recipe: Dictionary = economy.RECIPES[economy.synthesis_id]
+            var synthesis_total: float = economy.synthesis_duration(economy.synthesis_id)
+            var synthesis_left: float = maxf(0.0, economy.synthesis_remaining)
+            synthesis_label.text = "SYNTHESIZING: %s  %.0fs" % [synthesis_recipe["name"], ceil(synthesis_left)]
+            if synthesis_progress != null and is_instance_valid(synthesis_progress):
+                synthesis_progress.max_value = synthesis_total
+                synthesis_progress.value = clampf(synthesis_total - synthesis_left, 0.0, synthesis_total)
+        elif economy.last_result != "":
+            if synthesis_progress != null and is_instance_valid(synthesis_progress):
+                synthesis_progress.value = 0.0
+            synthesis_label.text = "LATEST: " + economy.last_result
+        else:
+            synthesis_label.text = "SYNTHESIS READY"
     collection_label.text = "SPECIMENS: %d  |  KNOWLEDGE: %d" % [economy.specimens.size(),economy.knowledge]
     for id in synthesis_buttons:
         var button: Button = synthesis_buttons[id]
