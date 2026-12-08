@@ -341,7 +341,6 @@ func _build_ui() -> void:
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.expand_icon = true
-        button.icon_max_width = 54
         button.icon = reagent_textures.get(id) as Texture2D
         button.add_theme_font_size_override("font_size", 13)
         button.text = "%s\nOWNED: 0  •  COST: %d ESS  •  %ds" % [recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
