@@ -680,7 +680,12 @@ func _play_next_music() -> void:
     for attempt in range(music_tracks.size()):
         music_track_index = (music_track_index + 1) % music_tracks.size()
         var path := music_tracks[music_track_index]
-        var stream := ResourceLoader.load(path) as AudioStreamMP3
+        if not FileAccess.file_exists(path):
+            push_warning("Music file not found: " + path)
+            continue
+        # Load MP3 bytes directly: this avoids relying on the editor import cache
+        # when the project is launched immediately after a Git checkout.
+        var stream := AudioStreamMP3.load_from_file(path)
         if stream == null:
             push_warning("Unable to load music track: " + path)
             continue
