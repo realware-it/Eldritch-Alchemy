@@ -75,6 +75,9 @@ var discovery_reward_label: Label
 var discovery_eyebrow_label: Label
 var discovery_particles: CPUParticles2D
 var dev_panel: HBoxContainer
+var dev_tools_popup: PopupPanel
+var dev_speed_multiplier: float = 1.0
+var dev_speed_button: Button
 var dev_reset_dialog: ConfirmationDialog
 var dev_mode_button: Button
 var machine_completion_flash: Dictionary = {"Extractor": 0.0, "Tank": 0.0}
@@ -245,7 +248,42 @@ func _build_ui() -> void:
     reset_button.add_theme_color_override("font_color", Color("ffb0b0"))
     reset_button.pressed.connect(_request_game_reset)
     dev_panel.add_child(reset_button)
+    var tools_button := Button.new()
+    tools_button.text = "DEV TOOLS"
+    tools_button.tooltip_text = "Open testing tools for economy, specimens and UI"
+    tools_button.pressed.connect(_open_dev_tools)
+    dev_panel.add_child(tools_button)
     header_row.add_child(dev_panel)
+
+    dev_tools_popup = PopupPanel.new()
+    dev_tools_popup.title = "DEVELOPER TOOLBOX"
+    dev_tools_popup.size = Vector2i(430, 560)
+    var dev_tools_content := VBoxContainer.new()
+    dev_tools_content.custom_minimum_size = Vector2(410, 530)
+    dev_tools_content.add_theme_constant_override("separation", 8)
+    dev_tools_popup.add_child(dev_tools_content)
+    var dev_tools_title := _add_text(dev_tools_content, "✦  DEVELOPER TOOLBOX  ✦", 18, GOLD, true)
+    dev_tools_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    dev_tools_content.add_child(HSeparator.new())
+    _add_text(dev_tools_content, "ECONOMY TESTS", 13, GREEN, true)
+    _add_dev_tool_button(dev_tools_content, "+100,000 ESSENCE", _dev_add_essence)
+    _add_dev_tool_button(dev_tools_content, "+100 ALL REAGENTS", _dev_add_reagents)
+    _add_dev_tool_button(dev_tools_content, "+10 REACTOR LEVELS", _dev_add_levels)
+    dev_speed_button = _add_dev_tool_button(dev_tools_content, "SIMULATION SPEED: x1", _dev_toggle_speed)
+    _add_dev_tool_button(dev_tools_content, "COMPLETE ACTIVE TIMER", _dev_complete_timer)
+    dev_tools_content.add_child(HSeparator.new())
+    _add_text(dev_tools_content, "SPECIMEN & COLLECTION TESTS", 13, Color("b58bea"), true)
+    _add_dev_tool_button(dev_tools_content, "UNLOCK ALL SPECIES + RESOURCES", _dev_unlock_all)
+    _add_dev_tool_button(dev_tools_content, "GRANT ONE OF EACH SPECIMEN", _dev_grant_all_specimens)
+    dev_tools_content.add_child(HSeparator.new())
+    _add_text(dev_tools_content, "DISCOVERY CARD PREVIEWS", 13, Color("69d9c8"), true)
+    var preview_row := HBoxContainer.new()
+    preview_row.add_theme_constant_override("separation", 6)
+    dev_tools_content.add_child(preview_row)
+    _add_dev_tool_button(preview_row, "VHOR'KETH", _dev_preview_vhor)
+    _add_dev_tool_button(preview_row, "OMM'RAAL", _dev_preview_omm)
+    _add_dev_tool_button(preview_row, "THUL'VESS", _dev_preview_thul)
+    _add_dev_tool_button(dev_tools_content, "CLOSE TOOLBOX", func(): dev_tools_popup.hide())
 
     dev_reset_dialog = ConfirmationDialog.new()
     dev_reset_dialog.title = "RESET GAME"
@@ -901,7 +939,7 @@ func _run_game_tick() -> void:
     var was_refining: String = economy.refining_id
     var was_synthesizing: String = economy.synthesis_id
     var first_discovery := was_synthesizing != "" and not economy.has_discovered(was_synthesizing)
-    economy.tick(GAME_TICK)
+    economy.tick(GAME_TICK * dev_speed_multiplier)
 
     if was_refining != "" and economy.refining_id == "":
         machine_completion_flash["Extractor"] = 1.0
@@ -1060,6 +1098,146 @@ func _refresh_machine_states() -> void:
     world.call("set_machine_activity", "Extractor", economy.refining_id != "", Color("d64b68"), float(machine_completion_flash.get("Extractor", 0.0)))
     world.call("set_machine_activity", "Tank", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("Tank", 0.0)))
     world.call("set_machine_activity", "Grimoire", false, Color("ff668f"), 0.0)
+
+
+func _add_dev_tool_button(parent: Control, caption: String, action: Callable) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size.y = 36
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _style_choice_button(button, Color("b58bea"))
+    button.pressed.connect(action)
+    parent.add_child(button)
+    return button
+
+
+func _open_dev_tools() -> void:
+    play_sfx("click")
+    if dev_tools_popup != null:
+        dev_tools_popup.popup_centered()
+
+
+func _dev_add_essence() -> void:
+    economy.essence += 100000.0
+    economy.lifetime_essence += 100000.0
+    economy.save_game()
+    _refresh_economy()
+    _show_feedback("+100,000 ESSENCE", GREEN)
+
+
+func _dev_add_reagents() -> void:
+    for reagent_id in economy.REAGENTS:
+        economy.inventory[reagent_id] = int(economy.inventory.get(reagent_id, 0)) + 100
+    economy.save_game()
+    _refresh_economy()
+    _show_feedback("+100 OF EACH REAGENT", GREEN)
+
+
+func _dev_add_levels() -> void:
+    economy.extractor_level = mini(economy.extractor_level + 10, 10000)
+    economy.save_game()
+    _refresh_economy()
+    _show_feedback("REACTOR +10 LEVELS", GREEN)
+
+
+func _dev_toggle_speed() -> void:
+    dev_speed_multiplier = 10.0 if dev_speed_multiplier == 1.0 else 1.0
+    dev_speed_button.text = "SIMULATION SPEED: x%d" % int(dev_speed_multiplier)
+    _show_feedback("DEV SPEED x%d" % int(dev_speed_multiplier), Color("b58bea"))
+
+
+func _dev_complete_timer() -> void:
+    if economy.refining_id == "" and economy.synthesis_id == "":
+        _show_feedback("NO ACTIVE TIMER", Color("ed8a8a"))
+        return
+    if economy.refining_id != "":
+        economy.refining_remaining = 0.0
+    if economy.synthesis_id != "":
+        economy.synthesis_remaining = 0.0
+    _run_game_tick()
+    _refresh_economy()
+
+
+func _dev_unlock_all() -> void:
+    for species_id in economy.RECIPES:
+        if not economy.discovered_species.has(species_id):
+            economy.discovered_species.append(species_id)
+    for reagent_id in economy.REAGENTS:
+        economy.inventory[reagent_id] = maxi(100, int(economy.inventory.get(reagent_id, 0)))
+    economy.knowledge += 100
+    economy.save_game()
+    _refresh_economy()
+    if bestiary_panel.visible:
+        bestiary_panel.call("refresh")
+    _show_feedback("ALL SPECIES UNLOCKED", GOLD)
+
+
+func _dev_grant_all_specimens() -> void:
+    for species_id in economy.RECIPES:
+        _dev_grant_specimen(species_id)
+    economy.save_game()
+    _refresh_economy()
+    if bestiary_panel.visible:
+        bestiary_panel.call("refresh")
+    _show_feedback("SPECIMENS ADDED TO COLLECTION", GOLD)
+
+
+func _dev_grant_specimen(species_id: String) -> void:
+    var recipe: Dictionary = economy.RECIPES[species_id]
+    if not economy.discovered_species.has(species_id):
+        economy.discovered_species.append(species_id)
+    var trait_pool: Array = economy.SPECIES_TRAITS[species_id]
+    var specimen: Dictionary = {
+        "uid": economy.next_specimen_id,
+        "species": species_id,
+        "name": recipe["name"],
+        "rarity": "Common",
+        "power": int(recipe["power"]),
+        "trait": str(trait_pool[0]),
+        "fusions": 0
+    }
+    economy.next_specimen_id += 1
+    economy.specimens.append(specimen)
+    economy.specimen_storage[species_id] = maxi(
+        int(economy.specimen_storage.get(species_id, economy.BASE_SPECIMEN_CAPACITY)),
+        economy.specimen_count(species_id)
+    )
+
+
+func _dev_preview_specimen(species_id: String) -> void:
+    var recipe: Dictionary = economy.RECIPES[species_id]
+    var trait_pool: Array = economy.SPECIES_TRAITS[species_id]
+    var rarity := "Legendary"
+    var multiplier := 2.2
+    if species_id == "vhor_keth":
+        rarity = "Common"
+        multiplier = 1.0
+    elif species_id == "omm_raal":
+        rarity = "Rare"
+        multiplier = 1.6
+    var preview: Dictionary = {
+        "uid": -1,
+        "species": species_id,
+        "name": recipe["name"],
+        "rarity": rarity,
+        "power": roundi(float(recipe["power"]) * multiplier),
+        "trait": str(trait_pool[0]),
+        "fusions": 0
+    }
+    _show_discovery(preview, false)
+
+
+func _dev_preview_vhor() -> void:
+    _dev_preview_specimen("vhor_keth")
+
+
+func _dev_preview_omm() -> void:
+    _dev_preview_specimen("omm_raal")
+
+
+func _dev_preview_thul() -> void:
+    _dev_preview_specimen("thul_vess")
+
 
 func _toggle_dev_mode() -> void:
     play_sfx("click")
