@@ -562,28 +562,66 @@ func _build_discovery_overlay() -> void:
 func _style_choice_button(button: Button, accent: Color) -> void:
     button.add_theme_font_size_override("font_size", 13)
     button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    button.add_theme_color_override("font_color", Color("f1e9f4"))
+    button.add_theme_color_override("font_color", Color("f5edff"))
     button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_color_override("font_pressed_color", Color("fff4ff"))
     button.add_theme_color_override("font_disabled_color", Color("827b8a"))
+
     var normal := StyleBoxFlat.new()
-    normal.bg_color = Color("211d2b")
-    normal.border_color = accent.darkened(0.25)
-    normal.set_border_width_all(1)
-    normal.set_corner_radius_all(6)
-    normal.set_content_margin_all(4)
+    normal.bg_color = Color("292039")
+    normal.border_color = Color("8062a6")
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(9)
+    normal.set_content_margin_all(7)
+    normal.shadow_color = Color(0.35, 0.18, 0.55, 0.32)
+    normal.shadow_size = 4
+
     var hover := normal.duplicate() as StyleBoxFlat
-    hover.bg_color = Color("30283a")
-    hover.border_color = accent.lightened(0.2)
+    hover.bg_color = Color("403052")
+    hover.border_color = accent.lightened(0.38)
+    hover.set_border_width_all(2)
+    hover.shadow_color = Color(accent.r, accent.g, accent.b, 0.48)
+    hover.shadow_size = 8
+
     var pressed := normal.duplicate() as StyleBoxFlat
-    pressed.bg_color = accent.darkened(0.72)
-    pressed.border_color = accent
+    pressed.bg_color = Color("21172f")
+    pressed.border_color = accent.lightened(0.18)
+    pressed.set_border_width_all(3)
+    pressed.shadow_color = Color(accent.r, accent.g, accent.b, 0.55)
+    pressed.shadow_size = 2
+
     var disabled := normal.duplicate() as StyleBoxFlat
     disabled.bg_color = Color("191821")
     disabled.border_color = Color("484250")
+    disabled.shadow_size = 0
+
     button.add_theme_stylebox_override("normal", normal)
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_stylebox_override("pressed", pressed)
     button.add_theme_stylebox_override("disabled", disabled)
+    button.pivot_offset = button.size * 0.5
+    button.mouse_entered.connect(_on_choice_button_hover.bind(button, true))
+    button.mouse_exited.connect(_on_choice_button_hover.bind(button, false))
+    button.button_down.connect(_on_choice_button_press.bind(button, true))
+    button.button_up.connect(_on_choice_button_press.bind(button, false))
+
+
+func _on_choice_button_hover(button: Button, hovering: bool) -> void:
+    if not is_instance_valid(button) or button.disabled:
+        return
+    button.pivot_offset = button.size * 0.5
+    var target_scale := Vector2(1.025, 1.025) if hovering else Vector2.ONE
+    var tween := button.create_tween()
+    tween.tween_property(button, "scale", target_scale, 0.13).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _on_choice_button_press(button: Button, pressing: bool) -> void:
+    if not is_instance_valid(button) or button.disabled:
+        return
+    button.pivot_offset = button.size * 0.5
+    var target_scale := Vector2(0.985, 0.985) if pressing else (Vector2(1.025, 1.025) if button.get_global_rect().has_point(get_global_mouse_position()) else Vector2.ONE)
+    var tween := button.create_tween()
+    tween.tween_property(button, "scale", target_scale, 0.08).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _create_progress_bar(fill_color: Color) -> ProgressBar:
     var bar := ProgressBar.new()
