@@ -6,6 +6,8 @@ var machines: Array = []
 var selected := "Reactor"
 var total_time := 0.0
 var sprite_nodes: Dictionary = {}
+var sprite_home_positions: Dictionary = {}
+var sprite_home_scales: Dictionary = {}
 const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
 const LAB_BACKGROUND: Texture2D = preload("res://assets/lab/bg_lab.png")
 var background_sprite: Sprite2D
@@ -81,6 +83,8 @@ func set_machines(value:Array) -> void:
     for node in sprite_nodes.values():
         node.queue_free()
     sprite_nodes.clear()
+    sprite_home_positions.clear()
+    sprite_home_scales.clear()
     var sorted := machines.duplicate()
     sorted.sort_custom(func(a,b): return _machine_position(a).y < _machine_position(b).y)
     for item in sorted:
@@ -95,6 +99,8 @@ func set_machines(value:Array) -> void:
         sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
         sprite.scale = Vector2(scale_factor,scale_factor)
         sprite.position = _machine_position(item) + Vector2(0,15.0-h*0.5)
+        sprite_home_positions[kind] = sprite.position
+        sprite_home_scales[kind] = sprite.scale
         var mat := ShaderMaterial.new()
         mat.shader = OUTLINE_SHADER
         mat.set_shader_parameter("selected",kind == selected)
@@ -134,6 +140,24 @@ func set_machine_activity(kind: String, active: bool, activity_color: Color, com
 
 func _process(delta:float) -> void:
     total_time += delta
+    for kind in sprite_nodes:
+        var sprite: Sprite2D = sprite_nodes[kind]
+        var home: Vector2 = sprite_home_positions[kind]
+        var home_scale: Vector2 = sprite_home_scales[kind]
+        sprite.position = home
+        sprite.scale = home_scale
+        sprite.rotation = 0.0
+        match kind:
+            "Reactor":
+                var breath := 1.0 + sin(total_time * 2.0) * 0.004
+                sprite.scale = home_scale * breath
+            "Extractor":
+                sprite.position.y += sin(total_time * 3.2) * 0.45
+            "Tank":
+                sprite.position.y += sin(total_time * 1.65) * 0.85
+            "Grimoire":
+                sprite.position.y += sin(total_time * 1.1) * 1.6
+                sprite.rotation = sin(total_time * 0.7) * 0.008
     queue_redraw()
 
 func iso(cell:Vector2i)->Vector2:
