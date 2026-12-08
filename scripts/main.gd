@@ -48,6 +48,8 @@ var refining_progress: ProgressBar
 var reagent_inventory_label: Label
 var synthesis_progress: ProgressBar
 var refining_buttons: Dictionary = {}
+var reagent_detail_label: Label
+var selected_reagent_id := "void_ichor"
 var synthesis_buttons: Dictionary = {}
 var synthesis_label: Label
 var collection_label: Label
@@ -329,27 +331,33 @@ func _build_ui() -> void:
     refinery_controls.append(refining_progress)
     reagent_inventory_label = _add_text(detail, "REAGENTS  •  ICHOR 0  |  SALTS 0", 11, Color("b6a4c6"))
     refinery_controls.append(reagent_inventory_label)
-    var reagent_list := VBoxContainer.new()
-    reagent_list.add_theme_constant_override("separation", 5)
+    var reagent_list := HBoxContainer.new()
+    reagent_list.add_theme_constant_override("separation", 6)
+    reagent_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     detail.add_child(reagent_list)
     var reagent_colors := {"void_ichor":Color("c83d58"), "sepulchral_salts":Color("a879d6"), "astral_residue":Color("55cde0")}
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 76)
+        button.custom_minimum_size = Vector2(0, 104)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.expand_icon = true
+        button.size_flags_stretch_ratio = 1.0
+        button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+        button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        button.expand_icon = false
         button.icon = reagent_textures.get(id) as Texture2D
-        button.add_theme_font_size_override("font_size", 13)
-        button.text = "%s\nOWNED: 0  •  COST: %d ESS  •  %ds" % [recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
+        button.add_theme_font_size_override("font_size", 15)
+        button.text = "%s\n0 OWNED\n%d ESS • %ds" % [recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
         button.tooltip_text = "%s • %ds to refine" % [recipe["name"], int(recipe["seconds"])]
         _style_choice_button(button, reagent_colors[id])
-        button.pressed.connect(_start_refining.bind(id))
+        button.pressed.connect(_select_refining.bind(id))
         reagent_list.add_child(button)
         refining_buttons[id] = button
         refinery_controls.append(button)
+    reagent_detail_label = _add_text(detail, "SELECT A REAGENT TO VIEW ITS PROPERTIES.", 13, Color("d7c6e8"), true)
+    reagent_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    refinery_controls.append(reagent_detail_label)
+    _update_reagent_detail(selected_reagent_id)
     synthesis_label = _add_text(detail,"SYNTHESIS READY",13,GREEN,true)
     synthesis_controls.append(synthesis_label)
     synthesis_progress = _create_progress_bar(Color("b58ad9"))
@@ -560,7 +568,7 @@ func _build_discovery_overlay() -> void:
 
 
 func _style_choice_button(button: Button, accent: Color) -> void:
-    button.add_theme_font_size_override("font_size", 13)
+    button.add_theme_font_size_override("font_size", 15)
     button.alignment = HORIZONTAL_ALIGNMENT_LEFT
     button.add_theme_color_override("font_color", Color("f5edff"))
     button.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -937,10 +945,10 @@ func _refresh_economy() -> void:
         var unlocked: bool = economy.is_reagent_unlocked(id)
         button.disabled = not economy.can_refine(id)
         if not unlocked:
-            button.text = "ASTRAL RESIDUE\nLOCKED  •  Discover Vhor'Keth"
+            button.text = "ASTRAL\nRESIDUE\nLOCKED"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
         else:
-            button.text = "%s\nOWNED: %d  •  COST: %d ESS  •  %ds" % [
+            button.text = "%s\n%d OWNED\n%d ESS • %ds" % [
                 economy.REAGENTS[id]["name"], int(economy.inventory[id]),
                 int(economy.REAGENTS[id]["cost"]), int(economy.REAGENTS[id]["seconds"])
             ]
@@ -1183,6 +1191,21 @@ func _synthesis_block_reason(id: String) -> String:
                 int(requirements[species_id]), economy.RECIPES[species_id]["name"]
             ]
     return "SYNTHESIS NOT AVAILABLE"
+
+func _select_refining(id: String) -> void:
+    selected_reagent_id = id
+    _update_reagent_detail(id)
+    _start_refining(id)
+
+func _update_reagent_detail(id: String) -> void:
+    if reagent_detail_label == null or not is_instance_valid(reagent_detail_label):
+        return
+    var descriptions := {
+        "void_ichor": "VOID ICHOR  •  A living extract drawn from the outer dark. Used to bind unstable matter.",
+        "sepulchral_salts": "SEPULCHRAL SALTS  •  Crystallized remnants of forgotten tombs. They stabilize the synthesis.",
+        "astral_residue": "ASTRAL RESIDUE  •  Condensed starlight from beyond the veil. Required for advanced specimens."
+    }
+    reagent_detail_label.text = descriptions.get(id, "Select a reagent.")
 
 func _start_refining(id:String) -> void:
     if economy.start_refining(id):
