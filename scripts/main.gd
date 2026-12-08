@@ -8,6 +8,7 @@ const GREEN := Color("75df97")
 const GAME_TICK := 5.0
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
+var reagent_textures: Dictionary = {}
 var ritual_circle_texture: Texture2D
 var green_particles_texture: Texture2D
 var purple_particles_texture: Texture2D
@@ -98,6 +99,11 @@ func _load_art_assets() -> void:
         "vhor_keth": _load_png_texture("res://assets/creatures/vhor_keth.png"),
         "omm_raal": _load_png_texture("res://assets/creatures/omm_raal.png"),
         "thul_vess": _load_png_texture("res://assets/creatures/thul_vess.png")
+    }
+    reagent_textures = {
+        "void_ichor": _load_png_texture("res://assets/icons/void_ichor_icon.png"),
+        "sepulchral_salts": _load_png_texture("res://assets/icons/sepulchral_salts_icon.png"),
+        "astral_residue": _load_png_texture("res://assets/icons/astral_residue_icon.png")
     }
     ritual_circle_texture = _load_png_texture("res://assets/effects/ritual_circle.png")
     green_particles_texture = _load_png_texture("res://assets/effects/green_particles.png")
@@ -326,15 +332,21 @@ func _build_ui() -> void:
     var reagent_list := VBoxContainer.new()
     reagent_list.add_theme_constant_override("separation", 5)
     detail.add_child(reagent_list)
-    var reagent_icons := {"void_ichor":"✥", "sepulchral_salts":"❖", "astral_residue":"✧"}
+    var reagent_colors := {"void_ichor":Color("c83d58"), "sepulchral_salts":Color("a879d6"), "astral_residue":Color("55cde0")}
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 58)
+        button.custom_minimum_size = Vector2(0, 76)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        button.text = "%s  %s\n%d ESS  •  %ds per unit" % [reagent_icons[id], recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.expand_icon = true
+        button.icon_max_width = 54
+        button.icon = reagent_textures.get(id) as Texture2D
+        button.add_theme_font_size_override("font_size", 13)
+        button.text = "%s\nOWNED: 0  •  COST: %d ESS  •  %ds" % [recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
         button.tooltip_text = "%s • %ds to refine" % [recipe["name"], int(recipe["seconds"])]
-        _style_choice_button(button, {"void_ichor":Color("c83d58"), "sepulchral_salts":Color("a879d6"), "astral_residue":Color("55cde0")}[id])
+        _style_choice_button(button, reagent_colors[id])
         button.pressed.connect(_start_refining.bind(id))
         reagent_list.add_child(button)
         refining_buttons[id] = button
@@ -888,13 +900,12 @@ func _refresh_economy() -> void:
         var unlocked: bool = economy.is_reagent_unlocked(id)
         button.disabled = not economy.can_refine(id)
         if not unlocked:
-            button.text = "✧  ASTRAL RESIDUE\nLOCKED  •  Discover Vhor'Keth"
+            button.text = "ASTRAL RESIDUE\nLOCKED  •  Discover Vhor'Keth"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
         else:
-            var reagent_icons := {"void_ichor":"✥", "sepulchral_salts":"❖", "astral_residue":"✧"}
-            button.text = "%s  %s\nOWNED: %d  •  COST: %d ESS  •  %ds" % [
-                reagent_icons[id], economy.REAGENTS[id]["name"],
-                int(economy.inventory[id]), int(economy.REAGENTS[id]["cost"]), int(economy.REAGENTS[id]["seconds"])
+            button.text = "%s\nOWNED: %d  •  COST: %d ESS  •  %ds" % [
+                economy.REAGENTS[id]["name"], int(economy.inventory[id]),
+                int(economy.REAGENTS[id]["cost"]), int(economy.REAGENTS[id]["seconds"])
             ]
             button.tooltip_text = "Owned: %d  •  %.1fs to refine" % [int(economy.inventory[id]), economy.refining_duration(id)]
 
