@@ -22,6 +22,11 @@ var music_tracks: Array[String] = [
 var music_track_index := -1
 var music_muted := false
 var music_button: Button
+var sfx_manager: Node
+var audio_popup: PopupPanel
+var music_volume_slider: HSlider
+var sfx_volume_slider: HSlider
+var sfx_enabled_button: CheckButton
 
 var viewport_area: Control
 var world: Node2D
@@ -83,6 +88,7 @@ func _ready() -> void:
     economy.load_game()
     _build_ui()
     _setup_music()
+    _setup_sfx()
     _choose("Reactor")
     _refresh_economy()
 
@@ -197,10 +203,10 @@ func _build_ui() -> void:
     header_row.add_child(bestiary_button)
 
     music_button = Button.new()
-    music_button.text = "♫ ON"
-    music_button.tooltip_text = "Mute or resume laboratory music"
-    music_button.custom_minimum_size = Vector2(48, 30)
-    music_button.pressed.connect(_toggle_music)
+    music_button.text = "♫"
+    music_button.tooltip_text = "Open audio settings"
+    music_button.custom_minimum_size = Vector2(38, 30)
+    music_button.pressed.connect(_open_audio_settings)
     header_row.add_child(music_button)
 
     dev_mode_button = Button.new()
@@ -392,6 +398,7 @@ func _build_ui() -> void:
     toast_label.visible = false
     add_child(toast_label)
     _build_discovery_overlay()
+    _build_audio_popup()
 
 
 func _build_discovery_overlay() -> void:
@@ -613,6 +620,8 @@ func _style(panel:PanelContainer,color:Color,margin:int=14)->void:
     panel.add_theme_stylebox_override("panel",sb)
 
 func _choose(id:String)->void:
+    if chosen != id:
+        play_sfx("select")
     chosen=id
     for control in reactor_controls:
         control.visible = id == "Reactor"
@@ -638,8 +647,10 @@ func _canvas_to_world(canvas_pos: Vector2) -> Vector2:
 func _handle_canvas_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+            play_sfx("click")
             cam.zoom = (cam.zoom * 1.1).clamp(Vector2(1.55, 1.55), Vector2(2.2, 2.2))
         elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+            play_sfx("click")
             cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.55, 1.55), Vector2(2.2, 2.2))
         elif event.button_index == MOUSE_BUTTON_LEFT:
             if event.pressed:
@@ -677,6 +688,79 @@ func _play_next_music() -> void:
         return
     music_button.text = "♫ --"
     music_button.tooltip_text = "No music tracks could be loaded"
+
+
+
+func _setup_sfx() -> void:
+    sfx_manager = Node.new()
+    sfx_manager.set_script(load("res://scripts/audio_manager.gd"))
+    sfx_manager.name = "ProceduralAudio"
+    add_child(sfx_manager)
+
+
+func play_sfx(event_name: String) -> void:
+    if sfx_manager != null:
+        sfx_manager.call("play_event", event_name)
+
+
+func _build_audio_popup() -> void:
+    audio_popup = PopupPanel.new()
+    audio_popup.name = "AudioSettings"
+    var panel := VBoxContainer.new()
+    panel.custom_minimum_size = Vector2(230, 150)
+    panel.add_theme_constant_override("separation", 7)
+    audio_popup.add_child(panel)
+
+    var heading := _add_text(panel, "AUDIO SETTINGS", 13, GOLD, true)
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+    var music_label := _add_text(panel, "MUSIC VOLUME", 10, Color("d8c6d4"), true)
+    panel.add_child(music_label)
+    music_volume_slider = HSlider.new()
+    music_volume_slider.min_value = -30.0
+    music_volume_slider.max_value = 0.0
+    music_volume_slider.step = 1.0
+    music_volume_slider.value = -10.0
+    music_volume_slider.value_changed.connect(_set_music_volume)
+    panel.add_child(music_volume_slider)
+
+    var sfx_label := _add_text(panel, "SOUND EFFECTS", 10, Color("d8c6d4"), true)
+    panel.add_child(sfx_label)
+    sfx_volume_slider = HSlider.new()
+    sfx_volume_slider.min_value = -30.0
+    sfx_volume_slider.max_value = 0.0
+    sfx_volume_slider.step = 1.0
+    sfx_volume_slider.value = -8.0
+    sfx_volume_slider.value_changed.connect(_set_sfx_volume)
+    panel.add_child(sfx_volume_slider)
+
+    sfx_enabled_button = CheckButton.new()
+    sfx_enabled_button.text = "Effects enabled"
+    sfx_enabled_button.button_pressed = true
+    sfx_enabled_button.toggled.connect(_set_sfx_enabled)
+    panel.add_child(sfx_enabled_button)
+    add_child(audio_popup)
+
+
+func _open_audio_settings() -> void:
+    audio_popup.popup_centered()
+
+
+func _set_music_volume(value: float) -> void:
+    if music_player != null:
+        music_player.volume_db = value
+
+
+func _set_sfx_volume(value: float) -> void:
+    if sfx_manager != null:
+        sfx_manager.call("set_volume", value)
+
+
+func _set_sfx_enabled(enabled: bool) -> void:
+    if sfx_manager != null:
+        sfx_manager.call("set_muted", not enabled)
+    if enabled:
+        play_sfx("click")
 
 
 func _toggle_music() -> void:
@@ -728,6 +812,7 @@ func _run_game_tick() -> void:
         elif was_refining == "astral_residue":
             refining_burst_color = Color("55cde0")
         world.call("play_completion_burst", "Extractor", refining_burst_color)
+        play_sfx("refine")
         _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
         if bestiary_panel.visible:
             bestiary_panel.call("refresh")
@@ -740,6 +825,7 @@ func _run_game_tick() -> void:
         elif was_synthesizing == "thul_vess":
             synthesis_burst_color = Color("e47783")
         world.call("play_completion_burst", "Tank", synthesis_burst_color)
+        play_sfx("synthesis")
         if not economy.specimens.is_empty():
             _show_discovery(economy.specimens.back(), first_discovery)
         else:
@@ -950,6 +1036,7 @@ func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void
     discovery_particles.restart()
 
     var reveal := create_tween().set_parallel(true)
+    play_sfx("discovery")
     reveal.tween_property(discovery_overlay, "modulate:a", 1.0, 0.24)
     reveal.tween_property(discovery_card, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     reveal.tween_property(discovery_card, "rotation", 0.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -988,6 +1075,7 @@ func _start_synthesis(id:String) -> void:
         return
     if economy.start_synthesis(id, []):
         _show_feedback("SYNTHESIS STARTED  •  %s" % economy.RECIPES[id]["name"], GOLD)
+        play_sfx("start")
         _refresh_economy()
     else:
         _show_feedback("SYNTHESIS COULD NOT START", Color("ed8a8a"))
@@ -995,6 +1083,7 @@ func _start_synthesis(id:String) -> void:
 func _on_summon_selection_confirmed(target_species: String, selected_uids: Array) -> void:
     if economy.start_synthesis(target_species, selected_uids):
         _show_feedback("SACRIFICE ACCEPTED  •  SYNTHESIS STARTED", GOLD)
+        play_sfx("start")
         _refresh_economy()
     else:
         _show_feedback("SACRIFICE OR REAGENTS NO LONGER VALID", Color("ed8a8a"))
@@ -1025,18 +1114,23 @@ func _synthesis_block_reason(id: String) -> String:
 func _start_refining(id:String) -> void:
     if economy.start_refining(id):
         _show_feedback("REFINING STARTED  •  %s" % economy.REAGENTS[id]["name"], GREEN)
+        play_sfx("start")
         _refresh_economy()
     elif economy.refining_id != "":
         _show_feedback("REFINERY IS BUSY", Color("ed8a8a"))
+        play_sfx("error")
     else:
         _show_feedback("NOT ENOUGH ESSENCE", Color("ed8a8a"))
+        play_sfx("error")
 
 func _buy_upgrade() -> void:
     if economy.buy_upgrade():
         _show_feedback("REACTOR UPGRADED  •  LEVEL %d" % economy.extractor_level, GREEN)
+        play_sfx("upgrade")
         _refresh_economy()
     else:
         _show_feedback("NOT ENOUGH ESSENCE", Color("ed8a8a"))
+        play_sfx("error")
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST and economy != null:
