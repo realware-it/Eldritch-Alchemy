@@ -98,6 +98,7 @@ func set_machines(value:Array) -> void:
         var mat := ShaderMaterial.new()
         mat.shader = OUTLINE_SHADER
         mat.set_shader_parameter("selected",kind == selected)
+        mat.set_shader_parameter("activity", false)
         mat.set_shader_parameter("outline_color",_selection_color(kind))
         mat.set_shader_parameter("activity_color",_selection_color(kind))
         mat.set_shader_parameter("effect_type", {"Reactor":1, "Extractor":2, "Tank":3, "Grimoire":4}.get(kind, 0))
