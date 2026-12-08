@@ -315,7 +315,7 @@ func _build_ui() -> void:
             _add_dev_tool_button(sound_row, sound_name.to_upper(), _dev_test_sound.bind(sound_name))
     _add_dev_tool_button(dev_tools_content, "CLOSE TOOLBOX", func(): dev_tools_popup.hide())
     # PopupPanel is a Window: it must be in the SceneTree before popup_centered().
-    get_tree().root.add_child(dev_tools_popup)
+    get_tree().root.add_child.call_deferred(dev_tools_popup)
 
     dev_reset_dialog = ConfirmationDialog.new()
     dev_reset_dialog.title = "RESET GAME"
