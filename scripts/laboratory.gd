@@ -12,6 +12,9 @@ const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
 const LAB_BACKGROUND: Texture2D = preload("res://assets/lab/bg_lab.png")
 var background_sprite: Sprite2D
 var completion_particles: CPUParticles2D
+var reactor_bubbles: CPUParticles2D
+var reactor_glow: Sprite2D
+var reactor_has_life := false
 const SPRITES := {
     "Reactor": preload("res://assets/machines/primordial_reactor.png"),
     "Extractor": preload("res://assets/machines/essence_refinery.png"),
@@ -59,6 +62,79 @@ func play_completion_burst(kind: String, tint: Color) -> void:
             completion_particles.restart()
             completion_particles.emitting = true
             return
+
+
+func _make_bubble_texture() -> Texture2D:
+    var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+    for y in range(16):
+        for x in range(16):
+            var distance := Vector2(x - 7.5, y - 7.5).length()
+            var alpha := 0.0
+            if distance >= 5.0 and distance <= 6.7:
+                alpha = 0.72
+            elif distance < 5.0 and x < 6 and y < 6:
+                alpha = 0.18
+            image.set_pixel(x, y, Color(0.72, 1.0, 0.83, alpha))
+    return ImageTexture.create_from_image(image)
+
+
+func _make_glow_texture() -> Texture2D:
+    var image := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+    for y in range(96):
+        for x in range(96):
+            var distance := Vector2(x - 47.5, y - 47.5).length() / 47.5
+            var alpha := pow(maxf(0.0, 1.0 - distance), 2.4) * 0.42
+            image.set_pixel(x, y, Color(0.16, 1.0, 0.48, alpha))
+    return ImageTexture.create_from_image(image)
+
+
+func _setup_reactor_effects() -> void:
+    if reactor_glow != null:
+        reactor_glow.queue_free()
+    if reactor_bubbles != null:
+        reactor_bubbles.queue_free()
+    var reactor_item: Dictionary = {}
+    for item in machines:
+        if str(item.get("id", "")) == "Reactor":
+            reactor_item = item
+            break
+    if reactor_item.is_empty():
+        return
+    var reactor_home: Vector2 = _machine_position(reactor_item) + Vector2(0, 15.0 - SPRITE_HEIGHTS["Reactor"] * 0.5)
+
+    reactor_glow = Sprite2D.new()
+    reactor_glow.name = "ReactorLiquidGlow"
+    reactor_glow.texture = _make_glow_texture()
+    reactor_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+    reactor_glow.position = reactor_home + Vector2(0, -4)
+    reactor_glow.scale = Vector2(0.82, 0.82)
+    reactor_glow.modulate.a = 0.7
+    add_child(reactor_glow)
+
+    reactor_bubbles = CPUParticles2D.new()
+    reactor_bubbles.name = "ReactorBubbles"
+    reactor_bubbles.texture = _make_bubble_texture()
+    reactor_bubbles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+    reactor_bubbles.position = reactor_home + Vector2(0, 5)
+    reactor_bubbles.amount = 12
+    reactor_bubbles.lifetime = 2.8
+    reactor_bubbles.emitting = true
+    reactor_bubbles.direction = Vector2(0, -1)
+    reactor_bubbles.spread = 10.0
+    reactor_bubbles.gravity = Vector2(0, -3)
+    reactor_bubbles.initial_velocity_min = 7.0
+    reactor_bubbles.initial_velocity_max = 14.0
+    reactor_bubbles.scale_amount_min = 0.35
+    reactor_bubbles.scale_amount_max = 0.8
+    reactor_bubbles.color = Color(0.65, 1.0, 0.78, 0.8)
+    reactor_bubbles.z_index = 5
+    add_child(reactor_bubbles)
+
+
+func set_reactor_life(active: bool) -> void:
+    reactor_has_life = active
+    if reactor_bubbles != null:
+        reactor_bubbles.amount = 20 if active else 12
 
 func _setup_background() -> void:
     background_sprite = Sprite2D.new()
@@ -111,6 +187,7 @@ func set_machines(value:Array) -> void:
         sprite.material = mat
         add_child(sprite)
         sprite_nodes[kind] = sprite
+    _setup_reactor_effects()
     queue_redraw()
 
 
@@ -140,6 +217,11 @@ func set_machine_activity(kind: String, active: bool, activity_color: Color, com
 
 func _process(delta:float) -> void:
     total_time += delta
+    if reactor_glow != null:
+        var life_pulse := 1.0 if reactor_has_life else 0.72
+        reactor_glow.modulate.a = (0.62 + 0.16 * sin(total_time * (2.1 if reactor_has_life else 1.25))) * life_pulse
+        var glow_scale := 0.82 + 0.025 * sin(total_time * 1.7)
+        reactor_glow.scale = Vector2.ONE * glow_scale
     for kind in sprite_nodes:
         var sprite: Sprite2D = sprite_nodes[kind]
         var home: Vector2 = sprite_home_positions[kind]
@@ -149,7 +231,8 @@ func _process(delta:float) -> void:
         sprite.rotation = 0.0
         match kind:
             "Reactor":
-                var breath := 1.0 + sin(total_time * 2.0) * 0.004
+                var breath_strength := 0.004 if not reactor_has_life else 0.009
+                var breath := 1.0 + sin(total_time * (2.0 if not reactor_has_life else 2.7)) * breath_strength
                 sprite.scale = home_scale * breath
             "Extractor":
                 sprite.position.y += sin(total_time * 3.2) * 0.45
