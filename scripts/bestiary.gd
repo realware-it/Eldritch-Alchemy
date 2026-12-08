@@ -19,6 +19,16 @@ var page_buttons: Dictionary = {}
 var current_page := "bestiary"
 
 const SPECIES_ORDER := ["vhor_keth", "omm_raal", "thul_vess"]
+const CREATURE_TEXTURES := {
+    "vhor_keth": preload("res://assets/creatures/vhor_keth.png"),
+    "omm_raal": preload("res://assets/creatures/omm_raal.png"),
+    "thul_vess": preload("res://assets/creatures/thul_vess.png")
+}
+const SPECIES_ICON_TEXTURES := {
+    "vhor_keth": preload("res://assets/icons/vhor_keth_icon.png"),
+    "omm_raal": preload("res://assets/icons/omm_raal_icon.png"),
+    "thul_vess": preload("res://assets/icons/thul_vess_icon.png")
+}
 const SPECIES_META := {
     "vhor_keth": {"symbol":"◈", "color":Color("69d9c8"), "description":"The first entity drawn from the primordial reagents."},
     "omm_raal": {"symbol":"✧", "color":Color("b58bea"), "description":"A buried intelligence awakened by Astral Residue."},
@@ -288,14 +298,28 @@ func _make_creature_record_card(species_id: String, discovered: bool, count: int
     art.add_theme_stylebox_override("panel", art_style)
     row.add_child(art)
 
-    var sigil := Label.new()
-    sigil.text = str(meta["symbol"]) if discovered else "?"
-    sigil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    sigil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    sigil.add_theme_font_size_override("font_size", 48)
-    sigil.add_theme_color_override("font_color", accent)
-    art.add_child(sigil)
+    if discovered:
+        var creature_art := TextureRect.new()
+        creature_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        creature_art.offset_left = 4
+        creature_art.offset_top = 4
+        creature_art.offset_right = -4
+        creature_art.offset_bottom = -4
+        creature_art.texture = CREATURE_TEXTURES.get(species_id)
+        creature_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        creature_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        creature_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        creature_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        art.add_child(creature_art)
+    else:
+        var sigil := Label.new()
+        sigil.text = "?"
+        sigil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        sigil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        sigil.add_theme_font_size_override("font_size", 48)
+        sigil.add_theme_color_override("font_color", accent)
+        art.add_child(sigil)
 
     var details := VBoxContainer.new()
     details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -390,8 +414,20 @@ func _refresh_collection_page() -> void:
             specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0)), assigned_text, selected_text
         ]
         entry.add_theme_color_override("font_color", accent)
+        entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         entry.pressed.connect(_select.bind(uid))
-        card.add_child(entry)
+        var specimen_row := HBoxContainer.new()
+        specimen_row.add_theme_constant_override("separation", 8)
+        card.add_child(specimen_row)
+        var specimen_icon := TextureRect.new()
+        specimen_icon.texture = SPECIES_ICON_TEXTURES.get(str(specimen.get("species", "")))
+        specimen_icon.custom_minimum_size = Vector2(48, 48)
+        specimen_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        specimen_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        specimen_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        specimen_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        specimen_row.add_child(specimen_icon)
+        specimen_row.add_child(entry)
         _add_card_label(card, "TRAIT: %s — %s" % [trait_name, economy.trait_description(trait_name)], 12, Color("c9bfd4"))
         _add_card_label(card, "FUSIONS: %d/%d" % [int(specimen.get("fusions", 0)), economy.MAX_FUSIONS], 11, Color("b9a9c8"))
 
@@ -507,8 +543,20 @@ func _refresh_selection_mode() -> void:
             specimen.get("name", "Unknown"), uid, specimen.get("rarity", "Common"), int(specimen.get("power", 0)), marker
         ]
         pick.disabled = not eligible and not chosen
+        pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         pick.pressed.connect(_toggle_action_selection.bind(uid))
-        card.add_child(pick)
+        var pick_row := HBoxContainer.new()
+        pick_row.add_theme_constant_override("separation", 8)
+        card.add_child(pick_row)
+        var pick_icon := TextureRect.new()
+        pick_icon.texture = SPECIES_ICON_TEXTURES.get(species_id)
+        pick_icon.custom_minimum_size = Vector2(42, 42)
+        pick_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        pick_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        pick_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        pick_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        pick_row.add_child(pick_icon)
+        pick_row.add_child(pick)
         if not eligible and not chosen:
             var reason := "Not required for this summon"
             if economy.is_specimen_assigned(uid):
