@@ -471,8 +471,15 @@ func _build_discovery_overlay() -> void:
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     discovery_overlay.add_child(center)
 
+    # Keep the card and its actions together, with the buttons outside the frame.
+    var stack := VBoxContainer.new()
+    stack.alignment = BoxContainer.ALIGNMENT_CENTER
+    stack.add_theme_constant_override("separation", 10)
+    stack.custom_minimum_size = Vector2(340, 556)
+    center.add_child(stack)
+
     discovery_card = PanelContainer.new()
-    discovery_card.custom_minimum_size = Vector2(310, 465)
+    discovery_card.custom_minimum_size = Vector2(340, 500)
     discovery_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     discovery_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
@@ -480,9 +487,9 @@ func _build_discovery_overlay() -> void:
     card_style.border_color = Color("63d6c6")
     card_style.set_border_width_all(3)
     card_style.set_corner_radius_all(8)
-    card_style.set_content_margin_all(18)
+    card_style.set_content_margin_all(14)
     discovery_card.add_theme_stylebox_override("panel", card_style)
-    center.add_child(discovery_card)
+    stack.add_child(discovery_card)
 
     # A single surface lets the decorative frame sit behind the live card content.
     var card_surface := Control.new()
@@ -505,14 +512,15 @@ func _build_discovery_overlay() -> void:
     card_content.offset_top = 34
     card_content.offset_right = -25
     card_content.offset_bottom = -34
-    card_content.add_theme_constant_override("separation", 10)
+    card_content.add_theme_constant_override("separation", 9)
     card_surface.add_child(card_content)
 
     discovery_eyebrow_label = _add_text(card_content, "✦  SPECIMEN MANIFESTED  ✦", 13, GOLD, true)
     discovery_eyebrow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_eyebrow_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
     var art := PanelContainer.new()
-    art.custom_minimum_size = Vector2(0, 160)
+    art.custom_minimum_size = Vector2(0, 190)
     var art_style := StyleBoxFlat.new()
     art_style.bg_color = Color("101b27")
     art_style.border_color = Color("397c83")
@@ -523,16 +531,17 @@ func _build_discovery_overlay() -> void:
 
     var art_content := Control.new()
     art_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    art_content.clip_contents = true
     art_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
     art.add_child(art_content)
 
     discovery_ritual_texture = TextureRect.new()
     discovery_ritual_texture.texture = ritual_circle_texture
     discovery_ritual_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    discovery_ritual_texture.offset_left = 12
-    discovery_ritual_texture.offset_top = 2
-    discovery_ritual_texture.offset_right = -12
-    discovery_ritual_texture.offset_bottom = -2
+    discovery_ritual_texture.offset_left = 16
+    discovery_ritual_texture.offset_top = 8
+    discovery_ritual_texture.offset_right = -16
+    discovery_ritual_texture.offset_bottom = -8
     discovery_ritual_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     discovery_ritual_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     discovery_ritual_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -542,10 +551,10 @@ func _build_discovery_overlay() -> void:
 
     discovery_creature_texture = TextureRect.new()
     discovery_creature_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    discovery_creature_texture.offset_left = 12
-    discovery_creature_texture.offset_top = 4
-    discovery_creature_texture.offset_right = -12
-    discovery_creature_texture.offset_bottom = -4
+    discovery_creature_texture.offset_left = 20
+    discovery_creature_texture.offset_top = 12
+    discovery_creature_texture.offset_right = -20
+    discovery_creature_texture.offset_bottom = -12
     discovery_creature_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     discovery_creature_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     discovery_creature_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -560,24 +569,35 @@ func _build_discovery_overlay() -> void:
 
     discovery_name_label = _add_text(card_content, "VHOR'KETH", 25, GOLD, true)
     discovery_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     discovery_meta_label = _add_text(card_content, "COMMON  •  POWER 12", 14, Color("d8d0e5"), true)
     discovery_meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_meta_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     discovery_trait_label = _add_text(card_content, "TRAIT: VOID RESONANCE", 13, Color("9fe6d7"))
     discovery_trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_trait_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     discovery_reward_label = _add_text(card_content, "+10 FORBIDDEN KNOWLEDGE", 13, GOLD, true)
     discovery_reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
     var actions := HBoxContainer.new()
-    actions.add_theme_constant_override("separation", 8)
-    card_content.add_child(actions)
+    actions.custom_minimum_size = Vector2(340, 46)
+    actions.add_theme_constant_override("separation", 10)
+    stack.add_child(actions)
+
     var continue_button := Button.new()
-    continue_button.text = "CONTINUE"
+    continue_button.text = "BACK TO LAB"
+    continue_button.custom_minimum_size.y = 46
     continue_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _style_choice_button(continue_button, Color("69d9c8"))
     continue_button.pressed.connect(_close_discovery)
     actions.add_child(continue_button)
+
     var book_button := Button.new()
-    book_button.text = "BESTIARY"
+    book_button.text = "OPEN BESTIARY"
+    book_button.custom_minimum_size.y = 46
     book_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _style_choice_button(book_button, Color("b58bea"))
     book_button.pressed.connect(func():
         _close_discovery()
         _open_bestiary()
