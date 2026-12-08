@@ -103,9 +103,9 @@ func _load_art_assets() -> void:
         "thul_vess": _load_png_texture("res://assets/creatures/thul_vess.png")
     }
     reagent_textures = {
-        "void_ichor": _load_png_texture("res://assets/icons/void_ichor_icon.png"),
-        "sepulchral_salts": _load_png_texture("res://assets/icons/sepulchral_salts_icon.png"),
-        "astral_residue": _load_png_texture("res://assets/icons/astral_residue_icon.png")
+        "void_ichor": _load_png_texture_scaled("res://assets/icons/void_ichor_icon.png", 30),
+        "sepulchral_salts": _load_png_texture_scaled("res://assets/icons/sepulchral_salts_icon.png", 30),
+        "astral_residue": _load_png_texture_scaled("res://assets/icons/astral_residue_icon.png", 30)
     }
     ritual_circle_texture = _load_png_texture("res://assets/effects/ritual_circle.png")
     green_particles_texture = _load_png_texture("res://assets/effects/green_particles.png")
@@ -118,6 +118,20 @@ func _load_png_texture(path: String) -> Texture2D:
     if image == null or image.is_empty():
         push_warning("Unable to load image asset: " + path)
         return null
+    return ImageTexture.create_from_image(image)
+
+
+func _load_png_texture_scaled(path: String, max_dimension: int) -> Texture2D:
+    var image := Image.load_from_file(path)
+    if image == null or image.is_empty():
+        push_warning("Unable to load image asset: " + path)
+        return null
+    var scale_factor := float(max_dimension) / float(maxi(image.get_width(), image.get_height()))
+    var target_size := Vector2i(
+        maxi(1, roundi(image.get_width() * scale_factor)),
+        maxi(1, roundi(image.get_height() * scale_factor))
+    )
+    image.resize(target_size.x, target_size.y, Image.INTERPOLATE_LANCZOS)
     return ImageTexture.create_from_image(image)
 
 
@@ -303,6 +317,8 @@ func _build_ui() -> void:
     var scroller := ScrollContainer.new()
     scroller.custom_minimum_size.y = 220
     scroller.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    scroller.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     sidebar.add_child(scroller)
     detail = VBoxContainer.new()
     detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -332,22 +348,24 @@ func _build_ui() -> void:
     reagent_inventory_label = _add_text(detail, "REAGENTS  •  ICHOR 0  |  SALTS 0", 11, Color("b6a4c6"))
     refinery_controls.append(reagent_inventory_label)
     var reagent_list := HBoxContainer.new()
-    reagent_list.add_theme_constant_override("separation", 6)
+    reagent_list.add_theme_constant_override("separation", 4)
     reagent_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    reagent_list.size_flags_stretch_ratio = 1.0
     detail.add_child(reagent_list)
     var reagent_colors := {"void_ichor":Color("c83d58"), "sepulchral_salts":Color("a879d6"), "astral_residue":Color("55cde0")}
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 104)
+        button.custom_minimum_size = Vector2(0, 66)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         button.size_flags_stretch_ratio = 1.0
         button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-        button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.expand_icon = false
         button.icon = reagent_textures.get(id) as Texture2D
-        button.add_theme_font_size_override("font_size", 15)
-        button.text = "%s\n0 OWNED\n%d ESS • %ds" % [recipe["name"], int(recipe["cost"]), int(recipe["seconds"])]
+        button.add_theme_font_size_override("font_size", 12)
+        var short_name := {"void_ichor":"ICHOR", "sepulchral_salts":"SALTS", "astral_residue":"RESIDUE"}[id]
+        button.text = "%s\n0 • %d ESS" % [short_name, int(recipe["cost"])]
         button.tooltip_text = "%s • %ds to refine" % [recipe["name"], int(recipe["seconds"])]
         _style_choice_button(button, reagent_colors[id])
         button.pressed.connect(_select_refining.bind(id))
@@ -946,14 +964,17 @@ func _refresh_economy() -> void:
         # Keep unlocked reagents selectable even when unaffordable, so their details remain accessible.
         button.disabled = not unlocked
         if not unlocked:
-            button.text = "ASTRAL\nRESIDUE\nLOCKED"
+            button.text = "RESIDUE\nLOCKED"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
         else:
-            button.text = "%s\n%d OWNED\n%d ESS • %ds" % [
-                economy.REAGENTS[id]["name"], int(economy.inventory[id]),
-                int(economy.REAGENTS[id]["cost"]), int(economy.REAGENTS[id]["seconds"])
+            var short_name := {"void_ichor":"ICHOR", "sepulchral_salts":"SALTS", "astral_residue":"RESIDUE"}[id]
+            button.text = "%s\n%d • %d ESS" % [
+                short_name, int(economy.inventory[id]), int(economy.REAGENTS[id]["cost"])
             ]
-            button.tooltip_text = "Owned: %d  •  %.1fs to refine" % [int(economy.inventory[id]), economy.refining_duration(id)]
+            button.tooltip_text = "%s • Owned: %d • Cost: %d Essence • %.1fs to refine" % [
+                economy.REAGENTS[id]["name"], int(economy.inventory[id]),
+                int(economy.REAGENTS[id]["cost"]), economy.refining_duration(id)
+            ]
 
     # Bestiary/economy signals can arrive while the sidebar is still being built.
     # Update synthesis controls only after both references exist.
@@ -1202,9 +1223,9 @@ func _update_reagent_detail(id: String) -> void:
     if reagent_detail_label == null or not is_instance_valid(reagent_detail_label):
         return
     var descriptions := {
-        "void_ichor": "VOID ICHOR  •  A living extract drawn from the outer dark. Used to bind unstable matter.",
-        "sepulchral_salts": "SEPULCHRAL SALTS  •  Crystallized remnants of forgotten tombs. They stabilize the synthesis.",
-        "astral_residue": "ASTRAL RESIDUE  •  Condensed starlight from beyond the veil. Required for advanced specimens."
+        "void_ichor": "VOID ICHOR  •  A living extract drawn from the outer dark. Used to bind unstable matter.  REFINE: 15s.",
+        "sepulchral_salts": "SEPULCHRAL SALTS  •  Crystallized remnants of forgotten tombs. They stabilize the synthesis.  REFINE: 20s.",
+        "astral_residue": "ASTRAL RESIDUE  •  Condensed starlight from beyond the veil. Required for advanced specimens.  REFINE: 30s."
     }
     reagent_detail_label.text = descriptions.get(id, "Select a reagent.")
 
