@@ -9,18 +9,13 @@ var sprite_nodes: Dictionary = {}
 var sprite_home_positions: Dictionary = {}
 var sprite_home_scales: Dictionary = {}
 const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
-const LAB_BACKGROUND: Texture2D = preload("res://assets/lab/bg_lab.png")
+var LAB_BACKGROUND: Texture2D
 var background_sprite: Sprite2D
 var completion_particles: CPUParticles2D
 var reactor_bubbles: CPUParticles2D
 var reactor_glow: Sprite2D
 var reactor_has_life := false
-const SPRITES := {
-    "Reactor": preload("res://assets/machines/primordial_reactor.png"),
-    "Extractor": preload("res://assets/machines/essence_refinery.png"),
-    "Tank": preload("res://assets/machines/synthesis_chamber.png"),
-    "Grimoire": preload("res://assets/machines/grimoire_abstractor.png")
-}
+var SPRITES: Dictionary = {}
 const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
 
 # Machine positions are defined centrally in main.gd.
@@ -28,6 +23,7 @@ func _machine_position(item: Dictionary) -> Vector2:
     return item.get("position", iso(item["cell"]))
 
 func _ready() -> void:
+    _load_machine_textures()
     _setup_background()
     _setup_completion_particles()
     queue_redraw()
@@ -136,10 +132,34 @@ func set_reactor_life(active: bool) -> void:
     if reactor_bubbles != null:
         reactor_bubbles.amount = 20 if active else 12
 
+func _load_machine_textures() -> void:
+    # Load PNGs from disk at runtime: direct preload() can fail on clean checkouts
+    # when Godot has not generated its imported resource cache yet.
+    var paths := {
+        "Reactor": "res://assets/machines/primordial_reactor.png",
+        "Extractor": "res://assets/machines/essence_refinery.png",
+        "Tank": "res://assets/machines/synthesis_chamber.png",
+        "Grimoire": "res://assets/machines/grimoire_abstractor.png"
+    }
+    for kind in paths:
+        var image := Image.load_from_file(paths[kind])
+        if image == null or image.is_empty():
+            push_warning("Unable to load machine image: " + paths[kind])
+            continue
+        SPRITES[kind] = ImageTexture.create_from_image(image)
+    var bg_image := Image.load_from_file("res://assets/lab/bg_lab.png")
+    if bg_image != null and not bg_image.is_empty():
+        LAB_BACKGROUND = ImageTexture.create_from_image(bg_image)
+    else:
+        push_warning("Unable to load laboratory background image.")
+
+
 func _setup_background() -> void:
     background_sprite = Sprite2D.new()
     background_sprite.name = "LaboratoryBackground"
     background_sprite.texture = LAB_BACKGROUND
+    if LAB_BACKGROUND == null:
+        return
     background_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     background_sprite.centered = true
     background_sprite.position = Vector2.ZERO
