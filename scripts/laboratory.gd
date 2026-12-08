@@ -14,10 +14,10 @@ var background_sprite: Sprite2D
 var completion_particles: CPUParticles2D
 var reactor_bubbles: CPUParticles2D
 var reactor_glow: Sprite2D
-var reactor_has_life := false
+var reactor_has_life := true
 var test_activity_remaining: Dictionary = {}
 var SPRITES: Dictionary = {}
-const SPRITE_HEIGHTS := {"Reactor": 215.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
+const SPRITE_HEIGHTS := {"Reactor": 265.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
 
 # Machine positions are defined centrally in main.gd.
 func _machine_position(item: Dictionary) -> Vector2:
@@ -71,7 +71,7 @@ func _make_bubble_texture() -> Texture2D:
                 alpha = 0.72
             elif distance < 5.0 and x < 6 and y < 6:
                 alpha = 0.18
-            image.set_pixel(x, y, Color(0.72, 1.0, 0.83, alpha))
+            image.set_pixel(x, y, Color(0.72, 0.96, 1.0, alpha))
     return ImageTexture.create_from_image(image)
 
 
@@ -81,7 +81,7 @@ func _make_glow_texture() -> Texture2D:
         for x in range(96):
             var distance := Vector2(x - 47.5, y - 47.5).length() / 47.5
             var alpha := pow(maxf(0.0, 1.0 - distance), 2.4) * 0.42
-            image.set_pixel(x, y, Color(0.16, 1.0, 0.48, alpha))
+            image.set_pixel(x, y, Color(0.08, 0.78, 1.0, alpha))
     return ImageTexture.create_from_image(image)
 
 
@@ -105,25 +105,27 @@ func _setup_reactor_effects() -> void:
     reactor_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
     reactor_glow.position = reactor_home + Vector2(0, -4)
     reactor_glow.scale = Vector2(0.82, 0.82)
-    reactor_glow.modulate.a = 0.7
+    reactor_glow.modulate = Color(0.48, 0.9, 1.0, 0.78)
     add_child(reactor_glow)
 
     reactor_bubbles = CPUParticles2D.new()
     reactor_bubbles.name = "ReactorBubbles"
     reactor_bubbles.texture = _make_bubble_texture()
     reactor_bubbles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-    reactor_bubbles.position = reactor_home + Vector2(0, 5)
-    reactor_bubbles.amount = 12
+    reactor_bubbles.position = reactor_home + Vector2(0, 2)
+    reactor_bubbles.amount = 22
     reactor_bubbles.lifetime = 2.8
+    reactor_bubbles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+    reactor_bubbles.emission_rect_extents = Vector2(20.0, 34.0)
     reactor_bubbles.emitting = true
     reactor_bubbles.direction = Vector2(0, -1)
     reactor_bubbles.spread = 10.0
     reactor_bubbles.gravity = Vector2(0, -3)
-    reactor_bubbles.initial_velocity_min = 7.0
-    reactor_bubbles.initial_velocity_max = 14.0
+    reactor_bubbles.initial_velocity_min = 9.0
+    reactor_bubbles.initial_velocity_max = 17.0
     reactor_bubbles.scale_amount_min = 0.35
     reactor_bubbles.scale_amount_max = 0.8
-    reactor_bubbles.color = Color(0.65, 1.0, 0.78, 0.8)
+    reactor_bubbles.color = Color(0.55, 0.92, 1.0, 0.88)
     reactor_bubbles.z_index = 5
     add_child(reactor_bubbles)
 
@@ -137,7 +139,7 @@ func _load_machine_textures() -> void:
     # Load PNGs from disk at runtime: direct preload() can fail on clean checkouts
     # when Godot has not generated its imported resource cache yet.
     var paths := {
-        "Reactor": "res://assets/machines/primordial_reactor.png",
+        "Reactor": "res://assets/lab/reactor.png",
         "Extractor": "res://assets/machines/essence_refinery.png",
         "Tank": "res://assets/machines/synthesis_chamber.png",
         "Grimoire": "res://assets/machines/grimoire_abstractor.png"
@@ -164,9 +166,9 @@ func _setup_background() -> void:
     background_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     background_sprite.centered = true
     background_sprite.position = Vector2.ZERO
-    # Fit the portrait artwork to the visible isometric play area.
-    # The camera currently uses zoom 1.55 and the SubViewport is 720x850.
-    var visible_world_size := Vector2(720.0, 850.0) / 1.55
+    # Fit the laboratory artwork to the compact horizontal viewport.
+    # The main screen reserves the lower area for menus and information.
+    var visible_world_size := Vector2(720.0, 430.0) / 1.35
     var scale_x := visible_world_size.x / float(LAB_BACKGROUND.get_width())
     var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
     var fit_scale := maxf(scale_x, scale_y)
