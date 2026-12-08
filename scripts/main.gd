@@ -5,7 +5,7 @@ const PANEL := Color("22202d")
 const BORDER := Color("65536d")
 const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
-const GAME_TICK := 0.25
+const GAME_TICK := 5.0
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
 var ritual_circle_texture: Texture2D
@@ -112,22 +112,62 @@ func _build_ui() -> void:
     _style(header, PANEL, 6)
     root.add_child(header)
 
-    # Thin visual clock for the fixed 0.25-second simulation tick.
+    # Ornate Grimoire-pink frame around the five-second simulation clock.
+    var tick_frame := PanelContainer.new()
+    tick_frame.custom_minimum_size = Vector2(0, 23)
+    var tick_frame_style := StyleBoxFlat.new()
+    tick_frame_style.bg_color = Color("21151f")
+    tick_frame_style.border_color = Color("b34d70")
+    tick_frame_style.set_border_width_all(2)
+    tick_frame_style.set_corner_radius_all(5)
+    tick_frame_style.set_content_margin_all(3)
+    tick_frame.add_theme_stylebox_override("panel", tick_frame_style)
+    root.add_child(tick_frame)
+
+    var tick_display := Control.new()
+    tick_display.custom_minimum_size = Vector2(0, 13)
+    tick_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    tick_frame.add_child(tick_display)
+
     tick_progress_bar = ProgressBar.new()
-    tick_progress_bar.custom_minimum_size = Vector2(0, 3)
-    tick_progress_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    tick_progress_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     tick_progress_bar.min_value = 0.0
     tick_progress_bar.max_value = GAME_TICK
     tick_progress_bar.value = 0.0
     tick_progress_bar.show_percentage = false
     tick_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var tick_track := StyleBoxFlat.new()
-    tick_track.bg_color = Color("100f18")
+    tick_track.bg_color = Color("100d15")
+    tick_track.set_corner_radius_all(3)
     var tick_fill := StyleBoxFlat.new()
-    tick_fill.bg_color = Color("49e59a")
+    tick_fill.bg_color = Color("d85b7d")
+    tick_fill.set_corner_radius_all(3)
     tick_progress_bar.add_theme_stylebox_override("background", tick_track)
     tick_progress_bar.add_theme_stylebox_override("fill", tick_fill)
-    root.add_child(tick_progress_bar)
+    tick_display.add_child(tick_progress_bar)
+
+    var tick_badge := PanelContainer.new()
+    tick_badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    tick_badge.offset_left = -22
+    tick_badge.offset_top = -9
+    tick_badge.offset_right = 22
+    tick_badge.offset_bottom = 9
+    tick_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var tick_badge_style := StyleBoxFlat.new()
+    tick_badge_style.bg_color = Color("25151f")
+    tick_badge_style.border_color = Color("e47791")
+    tick_badge_style.set_border_width_all(1)
+    tick_badge_style.set_corner_radius_all(3)
+    tick_badge_style.set_content_margin_all(2)
+    tick_badge.add_theme_stylebox_override("panel", tick_badge_style)
+    var tick_duration_label := Label.new()
+    tick_duration_label.text = "%.0fs" % GAME_TICK
+    tick_duration_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    tick_duration_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    tick_duration_label.add_theme_font_size_override("font_size", 10)
+    tick_duration_label.add_theme_color_override("font_color", Color("ffd2df"))
+    tick_badge.add_child(tick_duration_label)
+    tick_display.add_child(tick_badge)
     var header_row := HBoxContainer.new()
     header_row.add_theme_constant_override("separation", 8)
     header.add_child(header_row)
