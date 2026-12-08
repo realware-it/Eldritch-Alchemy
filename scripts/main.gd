@@ -14,6 +14,14 @@ var purple_particles_texture: Texture2D
 var occult_card_frame_texture: Texture2D
 var game_tick_accumulator := 0.0
 var tick_progress_bar: ProgressBar
+var music_player: AudioStreamPlayer
+var music_tracks: Array[String] = [
+    "res://assets/music/crypt_whispers.mp3",
+    "res://assets/music/eldritch_lab.mp3"
+]
+var music_track_index := -1
+var music_muted := false
+var music_button: Button
 
 var viewport_area: Control
 var world: Node2D
@@ -74,6 +82,7 @@ func _ready() -> void:
     _load_art_assets()
     economy.load_game()
     _build_ui()
+    _setup_music()
     _choose("Reactor")
     _refresh_economy()
 
@@ -186,6 +195,13 @@ func _build_ui() -> void:
     bestiary_button.custom_minimum_size = Vector2(55,30)
     bestiary_button.pressed.connect(_open_bestiary)
     header_row.add_child(bestiary_button)
+
+    music_button = Button.new()
+    music_button.text = "♫ ON"
+    music_button.tooltip_text = "Mute or resume laboratory music"
+    music_button.custom_minimum_size = Vector2(48, 30)
+    music_button.pressed.connect(_toggle_music)
+    header_row.add_child(music_button)
 
     dev_mode_button = Button.new()
     dev_mode_button.text = "DEV MODE"
@@ -636,6 +652,47 @@ func _handle_canvas_input(event: InputEvent) -> void:
                 dragging = false
     elif event is InputEventMouseMotion and dragging:
         cam.position -= event.relative * Vector2(cam.get_viewport().size) / viewport_area.size / cam.zoom
+
+func _setup_music() -> void:
+    music_player = AudioStreamPlayer.new()
+    music_player.name = "LaboratoryMusic"
+    music_player.volume_db = -10.0
+    music_player.finished.connect(_play_next_music)
+    add_child(music_player)
+    _play_next_music()
+
+
+func _play_next_music() -> void:
+    if music_muted or music_tracks.is_empty():
+        return
+    for attempt in range(music_tracks.size()):
+        music_track_index = (music_track_index + 1) % music_tracks.size()
+        var path := music_tracks[music_track_index]
+        var stream := ResourceLoader.load(path) as AudioStreamMP3
+        if stream == null:
+            push_warning("Unable to load music track: " + path)
+            continue
+        music_player.stream = stream
+        music_player.play()
+        return
+    music_button.text = "♫ --"
+    music_button.tooltip_text = "No music tracks could be loaded"
+
+
+func _toggle_music() -> void:
+    music_muted = not music_muted
+    if music_muted:
+        music_player.stop()
+        music_button.text = "♫ OFF"
+        music_button.tooltip_text = "Resume laboratory music"
+    else:
+        music_button.text = "♫ ON"
+        music_button.tooltip_text = "Mute laboratory music"
+        if music_player.stream == null:
+            _play_next_music()
+        else:
+            music_player.play()
+
 
 func _process(delta: float) -> void:
     game_tick_accumulator += maxf(delta, 0.0)
