@@ -1237,6 +1237,8 @@ func _dev_grant_specimen(species_id: String) -> void:
 
 
 func _dev_preview_specimen(species_id: String, rarity: String) -> void:
+    if dev_tools_popup != null:
+        dev_tools_popup.hide()
     var recipe: Dictionary = economy.RECIPES[species_id]
     var trait_pool: Array = economy.SPECIES_TRAITS[species_id]
     var rarity_index := economy.RARITIES.find(rarity)
