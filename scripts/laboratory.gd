@@ -235,6 +235,21 @@ func set_machine_activity(kind: String, active: bool, activity_color: Color, com
     mat.set_shader_parameter("activity_color", activity_color)
     mat.set_shader_parameter("completion", clampf(completion, 0.0, 1.0))
 
+
+func test_machine_effect(kind: String, tint: Color) -> void:
+    if not sprite_nodes.has(kind):
+        return
+    set_machine_activity(kind, true, tint, 0.85)
+    if completion_particles == null:
+        return
+    for item in machines:
+        if str(item.get("id", "")) == kind:
+            completion_particles.position = _machine_position(item) + Vector2(0, -72)
+            completion_particles.color = tint
+            completion_particles.restart()
+            completion_particles.emitting = true
+            return
+
 func _process(delta:float) -> void:
     total_time += delta
     if reactor_glow != null:
