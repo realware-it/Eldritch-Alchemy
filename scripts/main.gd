@@ -621,10 +621,11 @@ func _build_discovery_overlay() -> void:
 
     discovery_creature_texture = TextureRect.new()
     discovery_creature_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    discovery_creature_texture.offset_left = 20
-    discovery_creature_texture.offset_top = 12
-    discovery_creature_texture.offset_right = -20
-    discovery_creature_texture.offset_bottom = -12
+    discovery_creature_texture.offset_left = 34
+    discovery_creature_texture.offset_top = 22
+    discovery_creature_texture.offset_right = -34
+    discovery_creature_texture.offset_bottom = -22
+    discovery_creature_texture.clip_contents = true
     discovery_creature_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     discovery_creature_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     discovery_creature_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -648,10 +649,11 @@ func _build_discovery_overlay() -> void:
     discovery_trait_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     discovery_reward_label = _add_text(card_content, "+10 FORBIDDEN KNOWLEDGE", 13, GOLD, true)
     discovery_reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    discovery_reward_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     discovery_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
     var actions := HBoxContainer.new()
-    actions.custom_minimum_size = Vector2(340, 46)
+    actions.custom_minimum_size = Vector2(340, 54)
     actions.add_theme_constant_override("separation", 10)
     stack.add_child(actions)
 
@@ -664,8 +666,10 @@ func _build_discovery_overlay() -> void:
     actions.add_child(continue_button)
 
     var book_button := Button.new()
-    book_button.text = "OPEN BESTIARY"
-    book_button.custom_minimum_size.y = 46
+    book_button.text = "OPEN\nBESTIARY"
+    book_button.custom_minimum_size.y = 54
+    book_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    book_button.add_theme_font_size_override("font_size", 13)
     book_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _style_choice_button(book_button, Color("b58bea"))
     book_button.pressed.connect(func():
@@ -1348,7 +1352,7 @@ func _show_discovery(specimen: Dictionary, first_discovery: bool = true) -> void
     discovery_meta_label.text = "%s  •  POWER %d" % [rarity.to_upper(), int(specimen.get("power", 0))]
     discovery_meta_label.add_theme_color_override("font_color", rarity_accent)
     discovery_trait_label.text = "TRAIT: " + str(specimen.get("trait", "UNKNOWN")).to_upper()
-    discovery_reward_label.text = "+%d FORBIDDEN KNOWLEDGE" % knowledge_reward if first_discovery else "SPECIMEN ADDED TO COLLECTION"
+    discovery_reward_label.text = ("+%d FORBIDDEN\nKNOWLEDGE" % knowledge_reward) if first_discovery else "SPECIMEN ADDED TO\nCOLLECTION"
     discovery_reward_label.add_theme_color_override("font_color", GOLD if first_discovery else species_accent)
 
     var style := discovery_card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
