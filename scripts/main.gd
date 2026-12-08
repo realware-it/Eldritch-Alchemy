@@ -926,7 +926,12 @@ func _refresh_economy() -> void:
             synthesis_label.text = "LATEST: " + economy.last_result
         else:
             synthesis_label.text = "SYNTHESIS READY"
-    collection_label.text = "SPECIMENS: %d  |  KNOWLEDGE: %d" % [economy.specimens.size(),economy.knowledge]
+    # The collection counter can be absent if an earlier UI build was interrupted; recreate it safely.
+    if collection_label == null or not is_instance_valid(collection_label):
+        collection_label = _add_text(detail, "SPECIMENS: 0", 13, GOLD, true)
+        if not synthesis_controls.has(collection_label):
+            synthesis_controls.append(collection_label)
+    collection_label.text = "SPECIMENS: %d  |  KNOWLEDGE: %d" % [economy.specimens.size(), economy.knowledge]
     for id in synthesis_buttons:
         var button: Button = synthesis_buttons[id]
         var recipe: Dictionary = economy.RECIPES[id]
