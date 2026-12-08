@@ -73,6 +73,9 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 ## M001-F visual development plan
 
 ### Implemented in current pass
+- Machine shader activity effects: a slow reactor pulse, refinery scan motion, synthesis-chamber liquid shimmer and Grimoire rune shimmer, activated only for the corresponding machine state.
+- Procedurally generated contextual SFX for clicks/events: start, refining completion, synthesis completion, discovery, upgrade and error feedback. No extra audio downloads required.
+- Audio settings popup with independent music/effects volume and effects/music enable toggles.
 - Refinery progress bar with reagent-specific colors: Void Ichor crimson, Sepulchral Salts amethyst, Astral Residue cyan.
 - Synthesis Chamber progress bar with remaining-time label.
 - Completion particle bursts at the Refinery and Synthesis Chamber, tinted to match the refined reagent or synthesized species.
