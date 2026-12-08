@@ -289,7 +289,7 @@ func _build_ui() -> void:
         preview_row.add_theme_constant_override("separation", 4)
         dev_tools_content.add_child(preview_row)
         for rarity_name in rarity_names:
-            var short_rarity := {"Common":"C", "Uncommon":"U", "Rare":"R", "Legendary":"L"}[rarity_name]
+            var short_rarity: String = str({"Common":"C", "Uncommon":"U", "Rare":"R", "Legendary":"L"}[rarity_name])
             _add_dev_tool_button(preview_row, "%s %s" % [species_names[species_id], short_rarity], _dev_preview_specimen.bind(species_id, rarity_name))
     dev_tools_content.add_child(HSeparator.new())
     _add_text(dev_tools_content, "MACHINE EFFECTS & PARTICLES", 13, Color("e47783"), true)
@@ -1241,7 +1241,7 @@ func _dev_preview_specimen(species_id: String, rarity: String) -> void:
         dev_tools_popup.hide()
     var recipe: Dictionary = economy.RECIPES[species_id]
     var trait_pool: Array = economy.SPECIES_TRAITS[species_id]
-    var rarity_index := economy.RARITIES.find(rarity)
+    var rarity_index: int = economy.RARITIES.find(rarity)
     if rarity_index < 0:
         rarity_index = 0
     var multiplier: float = economy.MULTIPLIERS[rarity_index]
