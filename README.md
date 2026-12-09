@@ -15,10 +15,16 @@ Lovecraftian incremental alchemy game built with Godot 4.6. Development branch: 
   - Omm'Raal unlocks after discovering Vhor'Keth.
   - Thul'Vess unlocks after discovering Omm'Raal.
 - Specimen rarity, power, species-specific traits and permanent Forbidden Knowledge.
-- Bestiary with three resonance slots unlocked after discovering Omm'Raal.
-- Resonance bonuses to Essence production, refining speed and synthesis speed.
-- Specimen fusion: consume three additional copies to increase a selected specimen's power by 5%, up to five times.
-- Laboratory machines have fixed positions defined in code; they cannot be dragged during gameplay. Left-drag pans the view; mouse wheel zooms.
+- Codex with Bestiary, Collection, Resonance, specimen sacrifice and fusion.
+- Three resonance slots and specimen bonuses.
+- Four-room presentation shell: Reactor, Synthesis Chamber, Summoning Room and Workshop.
+- Touch swipe and navigation buttons switch rooms; Codex, DEV and audio controls are below the simulation tick bar.
+- DEV tools include adjustable Reactor X/Y world coordinates.
+- Room-specific background assets are expected at:
+  - `assets/lab/bg_synthesis.png`
+  - `assets/lab/bg_summoning.png`
+  - `assets/lab/bg_workshop.png`
+  Until these are added, the existing `bg_lab.png` is used as a fallback.
 
 ## Open on Windows
 
@@ -29,8 +35,10 @@ Lovecraftian incremental alchemy game built with Godot 4.6. Development branch: 
 
 ## Save data
 
-Game progress is stored locally in `user://eldritch_save.json`. Laboratory machine placement is code-defined and is not stored in a user layout file.
+Game progress is stored locally in `user://eldritch_save.json`. Machine placement is configured in `scripts/main.gd`; the Reactor can be repositioned at runtime through DEV TOOLS using world X/Y coordinates. Runtime coordinate persistence is not yet implemented.
 
 ## Validation status
 
-Features above are implemented in source, but the M001 vertical slice still requires local Godot runtime testing: save/load migration, offline completion, unlock progression, fusion consumption, resonance effects, balance and portrait layout.
+The M001 economy, save/offline flow, specimen progression, Codex, effects and room-navigation shell are implemented in source but still require local Godot runtime testing. Validate save/load migration, offline completion, unlock progression, fusion consumption, resonance effects, room swipe/navigation, background fitting, reactor coordinate placement, responsive layout and a complete progression loop before calling the vertical slice stable.
+
+See `docs/GDD_M001.md` for the design baseline and `docs/ROOM_BACKGROUND_PROMPTS.md` for prompts for the additional room backgrounds.
