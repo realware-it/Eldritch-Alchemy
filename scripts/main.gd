@@ -21,6 +21,7 @@ var purple_particles_texture: Texture2D
 var occult_card_frame_texture: Texture2D
 var game_tick_accumulator := 0.0
 var tick_progress_bar: ProgressBar
+var tick_counter_label: Label
 var music_player: AudioStreamPlayer
 var music_tracks: Array[String] = [
     "res://assets/music/crypt_whispers.mp3",
@@ -167,20 +168,20 @@ func _build_ui() -> void:
     _style(header, PANEL, 6)
     root.add_child(header)
 
-    # Five-second tick bar with its duration integrated on the left.
+    # Five-second tick bar: slightly taller, with a readable live counter centered inside.
     var tick_frame := PanelContainer.new()
-    tick_frame.custom_minimum_size = Vector2(0, 23)
+    tick_frame.custom_minimum_size = Vector2(0, 34)
     var tick_frame_style := StyleBoxFlat.new()
     tick_frame_style.bg_color = Color("21151f")
     tick_frame_style.border_color = Color("b34d70")
     tick_frame_style.set_border_width_all(2)
-    tick_frame_style.set_corner_radius_all(5)
-    tick_frame_style.set_content_margin_all(2)
+    tick_frame_style.set_corner_radius_all(6)
+    tick_frame_style.set_content_margin_all(3)
     tick_frame.add_theme_stylebox_override("panel", tick_frame_style)
     root.add_child(tick_frame)
 
     var tick_display := Control.new()
-    tick_display.custom_minimum_size = Vector2(0, 15)
+    tick_display.custom_minimum_size = Vector2(0, 26)
     tick_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
     tick_frame.add_child(tick_display)
 
@@ -193,26 +194,25 @@ func _build_ui() -> void:
     tick_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var tick_track := StyleBoxFlat.new()
     tick_track.bg_color = Color("100d15")
-    tick_track.set_corner_radius_all(3)
+    tick_track.set_corner_radius_all(4)
     var tick_fill := StyleBoxFlat.new()
     tick_fill.bg_color = Color("d85b7d")
-    tick_fill.set_corner_radius_all(3)
+    tick_fill.set_corner_radius_all(4)
     tick_progress_bar.add_theme_stylebox_override("background", tick_track)
     tick_progress_bar.add_theme_stylebox_override("fill", tick_fill)
     tick_display.add_child(tick_progress_bar)
 
-    var tick_duration_label := Label.new()
-    tick_duration_label.text = "%.0fs" % GAME_TICK
-    tick_duration_label.position = Vector2(7, 0)
-    tick_duration_label.size = Vector2(38, 15)
-    tick_duration_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-    tick_duration_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    tick_duration_label.add_theme_font_size_override("font_size", 12)
-    tick_duration_label.add_theme_color_override("font_color", Color("fff0f4"))
-    tick_duration_label.add_theme_color_override("font_outline_color", Color("25101a"))
-    tick_duration_label.add_theme_constant_override("outline_size", 3)
-    tick_duration_label.add_theme_font_size_override("font_size", 12)
-    tick_display.add_child(tick_duration_label)
+    tick_counter_label = Label.new()
+    tick_counter_label.text = "TICK  0.0 / %.0fs" % GAME_TICK
+    tick_counter_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    tick_counter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    tick_counter_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    tick_counter_label.add_theme_font_size_override("font_size", 14)
+    tick_counter_label.add_theme_color_override("font_color", Color("fff0f4"))
+    tick_counter_label.add_theme_color_override("font_outline_color", Color("25101a"))
+    tick_counter_label.add_theme_constant_override("outline_size", 4)
+    tick_counter_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    tick_display.add_child(tick_counter_label)
 
     var header_row := HBoxContainer.new()
     header_row.add_theme_constant_override("separation", 8)
@@ -1103,6 +1103,7 @@ func _process(delta: float) -> void:
         _run_game_tick()
         game_tick_accumulator -= GAME_TICK
     tick_progress_bar.value = game_tick_accumulator
+    tick_counter_label.text = "TICK  %.1f / %.0fs" % [game_tick_accumulator, GAME_TICK]
 
     for machine_id in machine_completion_flash:
         machine_completion_flash[machine_id] = maxf(0.0, float(machine_completion_flash[machine_id]) - delta * 1.5)
