@@ -238,6 +238,24 @@ func _selection_color(kind:String) -> Color:
         "Grimoire": return Color("ff668f")
     return Color.WHITE
 
+func move_machine(kind: String, new_position: Vector2) -> void:
+    var found := false
+    for i in range(machines.size()):
+        if str(machines[i].get("id", "")) == kind:
+            machines[i]["position"] = new_position
+            found = true
+            break
+    if not found or not sprite_nodes.has(kind):
+        return
+    var height := float(SPRITE_HEIGHTS.get(kind, 150.0))
+    var sprite: Sprite2D = sprite_nodes[kind]
+    sprite.position = new_position + Vector2(0, 15.0 - height * 0.5)
+    sprite_home_positions[kind] = sprite.position
+    if kind == "Reactor":
+        _setup_reactor_effects()
+    queue_redraw()
+
+
 func select_machine(value:String) -> void:
     selected=value
     for kind in sprite_nodes:
