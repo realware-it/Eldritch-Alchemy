@@ -74,7 +74,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 
 ### Implemented in current pass
 - Machine shader activity effects: a slow reactor pulse, refinery scan motion, synthesis-chamber liquid shimmer and Grimoire rune shimmer, activated only for the corresponding machine state.
-- Horizontal laboratory viewport with a persistent lower information/menu area; four-room navigation shell and DEV X/Y positioning controls for the reactor are implemented in source, pending Godot runtime verification.
+- Horizontal laboratory viewport with a persistent lower information/menu area; four-room navigation shell and DEV X/Y positioning controls for the reactor and direct drag repositioning for every visible machine are implemented in source, pending Godot runtime verification.
 - Procedurally generated contextual SFX for clicks/events: start, refining completion, synthesis completion, discovery, upgrade and error feedback. No extra audio downloads required.
 - Audio settings popup with independent music/effects volume and effects/music enable toggles.
 - Refinery progress bar with reagent-specific colors: Void Ichor crimson, Sepulchral Salts amethyst, Astral Residue cyan.
