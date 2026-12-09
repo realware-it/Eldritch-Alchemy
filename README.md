@@ -35,7 +35,7 @@ Lovecraftian incremental alchemy game built with Godot 4.6. Development branch: 
 
 ## Save data
 
-Game progress is stored locally in `user://eldritch_save.json`. Machine placement is configured in `scripts/main.gd`; the Reactor can be repositioned at runtime through DEV TOOLS using world X/Y coordinates. Runtime coordinate persistence is not yet implemented.
+Game progress is stored locally in `user://eldritch_save.json`. Machine placement defaults are configured in `scripts/main.gd`; DEV TOOLS provides Reactor X/Y world coordinates and saves the layout to `user://machine_layout.cfg`.
 
 ## Validation status
 
