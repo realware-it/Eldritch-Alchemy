@@ -44,6 +44,11 @@ var room_name_label: Label
 var current_room_index := -1
 var touch_start_position := Vector2.ZERO
 var touch_start_valid := false
+var drag_candidate_id := ""
+var drag_start_screen := Vector2.ZERO
+var drag_start_machine_position := Vector2.ZERO
+var machine_dragging := false
+const MACHINE_DRAG_THRESHOLD := 8.0
 var reactor_x_input: SpinBox
 var reactor_y_input: SpinBox
 var detail: VBoxContainer
@@ -944,11 +949,19 @@ func _handle_canvas_input(event: InputEvent) -> void:
         if event.pressed:
             touch_start_position = event.position
             touch_start_valid = true
-        elif touch_start_valid:
-            var swipe_delta := event.position.x - touch_start_position.x
-            if absf(swipe_delta) >= 80.0:
-                _navigate_room(-1 if swipe_delta > 0.0 else 1)
+            _begin_machine_drag(event.position)
+        else:
+            var touched_machine := drag_candidate_id != ""
+            if touched_machine:
+                _finish_machine_drag()
+            elif touch_start_valid:
+                var swipe_delta := event.position.x - touch_start_position.x
+                if absf(swipe_delta) >= 80.0:
+                    _navigate_room(-1 if swipe_delta > 0.0 else 1)
             touch_start_valid = false
+    elif event is InputEventScreenDrag:
+        if drag_candidate_id != "":
+            _update_machine_drag(event.position)
     elif event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
             play_sfx("click")
@@ -957,9 +970,61 @@ func _handle_canvas_input(event: InputEvent) -> void:
             play_sfx("click")
             cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.55, 1.55), Vector2(2.2, 2.2))
         elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-            var clicked_machine: String = world.call("machine_at", _canvas_to_world(event.position))
-            if clicked_machine != "":
-                _choose(clicked_machine)
+            _begin_machine_drag(event.position)
+        elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+            _finish_machine_drag()
+    elif event is InputEventMouseMotion:
+        if drag_candidate_id != "" and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+            _update_machine_drag(event.position)
+
+
+func _begin_machine_drag(screen_position: Vector2) -> void:
+    drag_candidate_id = ""
+    machine_dragging = false
+    var clicked_machine: String = world.call("machine_at", _canvas_to_world(screen_position))
+    if clicked_machine == "":
+        return
+    drag_candidate_id = clicked_machine
+    drag_start_screen = screen_position
+    drag_start_machine_position = _machine_position_for(clicked_machine)
+    _choose(clicked_machine)
+
+
+func _update_machine_drag(screen_position: Vector2) -> void:
+    if drag_candidate_id == "":
+        return
+    var screen_delta := screen_position - drag_start_screen
+    if not machine_dragging and screen_delta.length() < MACHINE_DRAG_THRESHOLD:
+        return
+    machine_dragging = true
+    var vp: Viewport = cam.get_viewport()
+    var world_delta := (screen_delta * Vector2(vp.size) / viewport_area.size) / cam.zoom
+    var new_position := drag_start_machine_position + world_delta
+    for item in machines:
+        if str(item.get("id", "")) == drag_candidate_id:
+            item["position"] = new_position
+            break
+    world.call("move_machine", drag_candidate_id, new_position)
+    if drag_candidate_id == "Reactor":
+        if reactor_x_input != null:
+            reactor_x_input.value = new_position.x
+        if reactor_y_input != null:
+            reactor_y_input.value = new_position.y
+
+
+func _finish_machine_drag() -> void:
+    if drag_candidate_id != "" and machine_dragging:
+        _save_machine_layout()
+        _show_feedback("%s POSITION SAVED" % drag_candidate_id.to_upper(), Color("69d9c8"))
+    drag_candidate_id = ""
+    machine_dragging = false
+
+
+func _machine_position_for(machine_id: String) -> Vector2:
+    for item in machines:
+        if str(item.get("id", "")) == machine_id:
+            return item.get("position", Vector2.ZERO)
+    return Vector2.ZERO
 
 func _setup_music() -> void:
     music_player = AudioStreamPlayer.new()
