@@ -175,18 +175,24 @@ func _setup_background() -> void:
 func _fit_background() -> void:
     if LAB_BACKGROUND == null or background_sprite == null:
         return
-    var visible_world_size := Vector2(720.0, 440.0) / 1.15
+    var visible_world_size := Vector2(720.0, 440.0)
     var scale_x := visible_world_size.x / float(LAB_BACKGROUND.get_width())
     var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
     background_sprite.scale = Vector2.ONE * maxf(scale_x, scale_y)
 
 
 func set_room_background(path: String) -> void:
-    var image := Image.load_from_file(path)
+    # Some room artworks are still being prepared. Check paths before loading:
+    # Image.load_from_file() logs an engine error for a missing file.
+    var selected_path := path
+    if not FileAccess.file_exists(selected_path):
+        selected_path = "res://assets/lab/bg_lab.png"
+    if not FileAccess.file_exists(selected_path):
+        push_warning("No available room background for: " + path)
+        return
+    var image := Image.load_from_file(selected_path)
     if image == null or image.is_empty():
-        image = Image.load_from_file("res://assets/lab/bg_lab.png")
-    if image == null or image.is_empty():
-        push_warning("Unable to load room background: " + path)
+        push_warning("Unable to load room background: " + selected_path)
         return
     LAB_BACKGROUND = ImageTexture.create_from_image(image)
     if background_sprite != null:
