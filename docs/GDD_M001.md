@@ -61,7 +61,7 @@ No Knowledge for duplicates.
 PvE/PvP/ranked, combat stats, relics, prestige, additional substances/species, genetic trees, expeditions and storefront systems. No implementation in M001.
 
 ## Milestones
-M001-A: isometric lab scaffold, camera, machine selection and code-defined machine positions (implemented; runtime validation pending). DEV coordinate controls are now available for precise placement.
+M001-A: isometric lab scaffold, camera, machine selection and code-defined machine positions (implemented; runtime validation pending). DEV coordinate controls allow precise placement and persist the machine layout in a local configuration file.
 M001-B: idle economy, autosave and capped offline progress (implemented; runtime validation pending).
 M001-C: three reagents, sequential refining and progressive unlocks (implemented; runtime validation pending).
 M001-D: three species, rarity rolls, species-specific traits and discovery rewards (implemented; runtime validation pending).
