@@ -1228,13 +1228,23 @@ func _run_game_tick() -> void:
             bestiary_panel.call("refresh")
 
 func _format_number(value: float) -> String:
-    if value >= 1000000000.0:
-        return "%.2fB" % (value / 1000000000.0)
-    if value >= 1000000.0:
-        return "%.2fM" % (value / 1000000.0)
-    if value >= 10000.0:
+    if value < 1000.0:
+        return "%.1f" % value
+    if value < 1000000.0:
         return "%.1fK" % (value / 1000.0)
-    return "%.1f" % value
+
+    var thresholds: Array[float] = [
+        1.0e33, 1.0e30, 1.0e27, 1.0e24, 1.0e21,
+        1.0e18, 1.0e15, 1.0e12, 1.0e9, 1.0e6
+    ]
+    var suffixes: Array[String] = [
+        "dc", "no", "oc", "sp", "sx",
+        "qu", "qa", "tri", "bil", "mil"
+    ]
+    for i in range(thresholds.size()):
+        if value >= thresholds[i]:
+            return "%.2f%s" % [value / thresholds[i], suffixes[i]]
+    return "%.1fK" % (value / 1000.0)
 
 func _refresh_economy() -> void:
     # UI can be refreshed by signals during initialization; recover a missing level label safely.
@@ -1520,8 +1530,10 @@ func _reset_game() -> void:
     bestiary_panel.visible = false
     for machine_id in machine_completion_flash:
         machine_completion_flash[machine_id] = 0.0
-    cam.position = Vector2(0, -30)
-    cam.zoom = Vector2(1.15, 1.15)
+    # A new experiment always returns to the normal, unzoomed Reactor view.
+    cam.position = Vector2.ZERO
+    cam.zoom = Vector2.ONE
+    _set_room(0, false)
     _choose("Reactor")
     _refresh_economy()
     _show_feedback("NEW EXPERIMENT STARTED", Color("ff7777"))
