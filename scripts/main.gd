@@ -235,13 +235,13 @@ func _build_ui() -> void:
     essence_label.custom_minimum_size.x = 82
 
     var room_nav := HBoxContainer.new()
-    room_nav.add_theme_constant_override("separation", 4)
+    room_nav.add_theme_constant_override("separation", 7)
     root.add_child(room_nav)
     for room_index in range(ROOMS.size()):
         var room_button := Button.new()
         room_button.text = ["REACTOR", "SYNTH", "SUMMON", "WORKSHOP"][room_index]
         room_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        room_button.custom_minimum_size.y = 38
+        room_button.custom_minimum_size.y = 52
         var room_accents := [Color("39d9c3"), Color("b58bea"), Color("e47783"), Color("d6a86f")]
         _style_choice_button(room_button, room_accents[room_index])
         room_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -250,12 +250,12 @@ func _build_ui() -> void:
         room_nav.add_child(room_button)
 
     var utility_nav := HBoxContainer.new()
-    utility_nav.add_theme_constant_override("separation", 5)
+    utility_nav.add_theme_constant_override("separation", 7)
     root.add_child(utility_nav)
     music_button = Button.new()
     music_button.text = "♫"
     music_button.tooltip_text = "Open audio settings"
-    music_button.custom_minimum_size = Vector2(46, 34)
+    music_button.custom_minimum_size = Vector2(50, 46)
     _style_choice_button(music_button, Color("69d9c8"))
     music_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
     music_button.add_theme_font_size_override("font_size", 18)
@@ -265,8 +265,9 @@ func _build_ui() -> void:
     dev_mode_button = Button.new()
     dev_mode_button.text = "DEV"
     dev_mode_button.tooltip_text = "Show developer tools"
-    dev_mode_button.custom_minimum_size = Vector2(62, 34)
-    _style_choice_button(dev_mode_button, Color("e45b68"))
+    dev_mode_button.custom_minimum_size = Vector2(72, 46)
+    _style_choice_button(dev_mode_button, Color("ff526d"))
+    _style_dev_button(dev_mode_button)
     dev_mode_button.add_theme_color_override("font_color", Color("fff0f0"))
     dev_mode_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
     dev_mode_button.add_theme_font_size_override("font_size", 12)
@@ -440,7 +441,7 @@ func _build_ui() -> void:
         var button := Button.new()
         button.text = {"Reactor":"R","Extractor":"F","Tank":"S","Grimoire":"G"}[id]
         button.tooltip_text = {"Reactor":"Primordial Reactor","Extractor":"Essence Refinery","Tank":"Synthesis Chamber","Grimoire":"Eldritch Grimoire Abstractor"}[id]
-        button.custom_minimum_size = Vector2(34,34)
+        button.custom_minimum_size = Vector2(42,42)
         _style_choice_button(button, {"Reactor":Color("39d9c3"), "Extractor":Color("a6ff67"), "Tank":Color("c68aff"), "Grimoire":Color("ff668f")}[id])
         button.alignment = HORIZONTAL_ALIGNMENT_CENTER
         button.add_theme_font_size_override("font_size", 12)
@@ -471,7 +472,7 @@ func _build_ui() -> void:
     rate_label = _add_text(detail,"PRODUCTION  5.0 / SEC",15,GREEN,true)
     reactor_controls.append(rate_label)
     upgrade_button = Button.new()
-    upgrade_button.custom_minimum_size.y = 36
+    upgrade_button.custom_minimum_size.y = 48
     upgrade_button.pressed.connect(_buy_upgrade)
     detail.add_child(upgrade_button)
     reactor_controls.append(upgrade_button)
@@ -495,7 +496,7 @@ func _build_ui() -> void:
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 66)
+        button.custom_minimum_size = Vector2(0, 90)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         button.size_flags_stretch_ratio = 1.0
         button.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -573,7 +574,7 @@ func _build_ui() -> void:
     codex_bar.text = "✦   OPEN CODEX   •   BESTIARY & COLLECTION   ✦"
     codex_bar.tooltip_text = "Open the Bestiary, specimen collection and resonance slots"
     codex_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    codex_bar.custom_minimum_size = Vector2(0, 54)
+    codex_bar.custom_minimum_size = Vector2(0, 66)
     codex_bar.alignment = HORIZONTAL_ALIGNMENT_CENTER
     _style_choice_button(codex_bar, Color("b58bea"))
     codex_bar.add_theme_font_size_override("font_size", 16)
@@ -771,18 +772,18 @@ func _style_choice_button(button: Button, accent: Color) -> void:
     var normal := StyleBoxFlat.new()
     normal.bg_color = Color("292039")
     normal.border_color = Color("8062a6")
-    normal.set_border_width_all(2)
+    normal.set_border_width_all(3)
     normal.set_corner_radius_all(9)
-    normal.set_content_margin_all(7)
-    normal.shadow_color = Color(0.35, 0.18, 0.55, 0.32)
-    normal.shadow_size = 4
+    normal.set_content_margin_all(11)
+    normal.shadow_color = Color(0.35, 0.18, 0.55, 0.38)
+    normal.shadow_size = 7
 
     var hover := normal.duplicate() as StyleBoxFlat
     hover.bg_color = Color("403052")
     hover.border_color = accent.lightened(0.38)
-    hover.set_border_width_all(2)
-    hover.shadow_color = Color(accent.r, accent.g, accent.b, 0.48)
-    hover.shadow_size = 8
+    hover.set_border_width_all(3)
+    hover.shadow_color = Color(accent.r, accent.g, accent.b, 0.58)
+    hover.shadow_size = 12
 
     var pressed := normal.duplicate() as StyleBoxFlat
     pressed.bg_color = Color("21172f")
@@ -800,11 +801,59 @@ func _style_choice_button(button: Button, accent: Color) -> void:
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_stylebox_override("pressed", pressed)
     button.add_theme_stylebox_override("disabled", disabled)
+    button.set_meta("default_disabled_style", disabled.duplicate())
     button.pivot_offset = button.size * 0.5
     button.mouse_entered.connect(_on_choice_button_hover.bind(button, true))
     button.mouse_exited.connect(_on_choice_button_hover.bind(button, false))
     button.button_down.connect(_on_choice_button_press.bind(button, true))
     button.button_up.connect(_on_choice_button_press.bind(button, false))
+
+
+func _style_dev_button(button: Button) -> void:
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("5b1d2b")
+    normal.border_color = Color("ff526d")
+    normal.set_border_width_all(3)
+    normal.set_corner_radius_all(9)
+    normal.set_content_margin_all(11)
+    normal.shadow_color = Color(1.0, 0.12, 0.28, 0.48)
+    normal.shadow_size = 8
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color("81283d")
+    hover.border_color = Color("ff8b9d")
+    hover.shadow_size = 13
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color("35121d")
+    pressed.border_color = Color("ff7188")
+    pressed.shadow_size = 3
+    var disabled := normal.duplicate() as StyleBoxFlat
+    disabled.bg_color = Color("302027")
+    disabled.border_color = Color("65404a")
+    disabled.shadow_size = 0
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("disabled", disabled)
+    button.set_meta("default_disabled_style", disabled.duplicate())
+
+
+func _set_button_activity_glow(button: Button, accent: Color, active: bool) -> void:
+    if active:
+        var glow := StyleBoxFlat.new()
+        glow.bg_color = accent.darkened(0.66)
+        glow.border_color = accent.lightened(0.38)
+        glow.set_border_width_all(3)
+        glow.set_corner_radius_all(9)
+        glow.set_content_margin_all(11)
+        glow.shadow_color = Color(accent.r, accent.g, accent.b, 0.95)
+        glow.shadow_size = 15
+        button.add_theme_stylebox_override("disabled", glow)
+        button.add_theme_color_override("font_disabled_color", Color.WHITE)
+    else:
+        var base_disabled = button.get_meta("default_disabled_style", null)
+        if base_disabled is StyleBox:
+            button.add_theme_stylebox_override("disabled", base_disabled)
+        button.add_theme_color_override("font_disabled_color", Color("827b8a"))
 
 
 func _on_choice_button_hover(button: Button, hovering: bool) -> void:
@@ -1286,8 +1335,11 @@ func _refresh_economy() -> void:
     for id in refining_buttons:
         var button: Button = refining_buttons[id]
         var unlocked: bool = economy.is_reagent_unlocked(id)
-        # Keep unlocked reagents selectable even when unaffordable, so their details remain accessible.
-        button.disabled = not unlocked
+        var is_active: bool = economy.refining_id == str(id) and economy.refining_id != ""
+        var refinery_busy: bool = economy.refining_id != ""
+        # Lock every reagent choice while a batch is running; keep the active one visibly glowing.
+        button.disabled = not unlocked or refinery_busy
+        _set_button_activity_glow(button, reagent_colors_for_id(str(id)), is_active)
         if not unlocked:
             button.text = "RESIDUE\nLOCKED"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
@@ -1352,10 +1404,29 @@ func _refresh_economy() -> void:
             {"vhor_keth":"◈","omm_raal":"✧","thul_vess":"✹"}[id],
             recipe["name"], ", ".join(ingredients), sacrifice_text, int(recipe["seconds"]), int(recipe["power"])
         ]
-        button.disabled = not economy.can_prepare_synthesis(id)
+        var synthesis_active: bool = economy.synthesis_id == str(id) and economy.synthesis_id != ""
+        var synthesis_busy: bool = economy.synthesis_id != ""
+        button.disabled = synthesis_busy or not economy.can_prepare_synthesis(id)
+        _set_button_activity_glow(button, species_colors_for_id(str(id)), synthesis_active)
         button.tooltip_text = "Select the exact specimen(s) to sacrifice before synthesis. Base power %d • %.0fs" % [int(recipe["power"]), economy.synthesis_duration(id)]
 
     _refresh_machine_states()
+
+func reagent_colors_for_id(id: String) -> Color:
+    match id:
+        "void_ichor": return Color("c83d58")
+        "sepulchral_salts": return Color("a879d6")
+        "astral_residue": return Color("55cde0")
+    return GOLD
+
+
+func species_colors_for_id(id: String) -> Color:
+    match id:
+        "vhor_keth": return Color("69d9c8")
+        "omm_raal": return Color("b58bea")
+        "thul_vess": return Color("e47783")
+    return GOLD
+
 
 func _refresh_machine_states() -> void:
     if world == null:
