@@ -241,39 +241,35 @@ func _build_ui() -> void:
         var room_button := Button.new()
         room_button.text = ["REACTOR", "SYNTH", "SUMMON", "WORKSHOP"][room_index]
         room_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        room_button.custom_minimum_size.y = 34
+        room_button.custom_minimum_size.y = 38
+        var room_accents := [Color("39d9c3"), Color("b58bea"), Color("e47783"), Color("d6a86f")]
+        _style_choice_button(room_button, room_accents[room_index])
+        room_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+        room_button.add_theme_font_size_override("font_size", 12)
         room_button.pressed.connect(_set_room.bind(room_index))
         room_nav.add_child(room_button)
 
     var utility_nav := HBoxContainer.new()
     utility_nav.add_theme_constant_override("separation", 5)
     root.add_child(utility_nav)
-    var bestiary_button := Button.new()
-    bestiary_button.text = "CODEX"
-    bestiary_button.tooltip_text = "Open the Codex"
-    bestiary_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    bestiary_button.custom_minimum_size.y = 32
-    bestiary_button.pressed.connect(_open_bestiary)
-    utility_nav.add_child(bestiary_button)
-
     music_button = Button.new()
     music_button.text = "♫"
     music_button.tooltip_text = "Open audio settings"
-    music_button.custom_minimum_size = Vector2(42, 32)
+    music_button.custom_minimum_size = Vector2(46, 34)
+    _style_choice_button(music_button, Color("69d9c8"))
+    music_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    music_button.add_theme_font_size_override("font_size", 18)
     music_button.pressed.connect(_open_audio_settings)
     utility_nav.add_child(music_button)
 
     dev_mode_button = Button.new()
     dev_mode_button.text = "DEV"
     dev_mode_button.tooltip_text = "Show developer tools"
-    dev_mode_button.custom_minimum_size = Vector2(58, 32)
-    var dev_button_style := StyleBoxFlat.new()
-    dev_button_style.bg_color = Color("7d202b")
-    dev_button_style.border_color = Color("e45b68")
-    dev_button_style.set_border_width_all(1)
-    dev_button_style.set_corner_radius_all(4)
-    dev_mode_button.add_theme_stylebox_override("normal", dev_button_style)
+    dev_mode_button.custom_minimum_size = Vector2(62, 34)
+    _style_choice_button(dev_mode_button, Color("e45b68"))
     dev_mode_button.add_theme_color_override("font_color", Color("fff0f0"))
+    dev_mode_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    dev_mode_button.add_theme_font_size_override("font_size", 12)
     dev_mode_button.pressed.connect(_toggle_dev_mode)
     utility_nav.add_child(dev_mode_button)
 
@@ -395,8 +391,9 @@ func _build_ui() -> void:
     root.add_child(content)
     var center := PanelContainer.new()
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    center.size_flags_vertical = Control.SIZE_FILL
-    center.custom_minimum_size.y = 220
+    center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    center.size_flags_stretch_ratio = 1.35
+    center.custom_minimum_size.y = 290
     _style(center,Color("171b25"), 2)
     content.add_child(center)
     viewport_area = Control.new()
@@ -421,13 +418,13 @@ func _build_ui() -> void:
     world.set_script(load("res://scripts/laboratory.gd"))
     vp.add_child(world)
     cam = Camera2D.new()
-    cam.position = Vector2(0,-30)
-    cam.zoom = Vector2(1.15,1.15)
+    cam.position = Vector2.ZERO
+    cam.zoom = Vector2.ONE
     cam.enabled = true
     vp.add_child(cam)
     world.call("set_machines",machines)
     var caption := Label.new()
-    caption.text = "PAN • ZOOM • SELECT"
+    caption.text = "DRAG MACHINES TO REPOSITION  •  SELECT"
     caption.add_theme_font_size_override("font_size",12)
     caption.add_theme_color_override("font_color",GOLD)
     caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -443,12 +440,16 @@ func _build_ui() -> void:
         var button := Button.new()
         button.text = {"Reactor":"R","Extractor":"F","Tank":"S","Grimoire":"G"}[id]
         button.tooltip_text = {"Reactor":"Primordial Reactor","Extractor":"Essence Refinery","Tank":"Synthesis Chamber","Grimoire":"Eldritch Grimoire Abstractor"}[id]
-        button.custom_minimum_size = Vector2(32,32)
+        button.custom_minimum_size = Vector2(34,34)
+        _style_choice_button(button, {"Reactor":Color("39d9c3"), "Extractor":Color("a6ff67"), "Tank":Color("c68aff"), "Grimoire":Color("ff668f")}[id])
+        button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+        button.add_theme_font_size_override("font_size", 12)
         button.pressed.connect(_choose.bind(id))
         shortcuts.add_child(button)
     var sidebar := PanelContainer.new()
     sidebar.custom_minimum_size.y = 0
     sidebar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    sidebar.size_flags_stretch_ratio = 1.0
     _style(sidebar,PANEL, 6)
     content.add_child(sidebar)
     var scroller := ScrollContainer.new()
@@ -566,6 +567,18 @@ func _build_ui() -> void:
     add_child(toast_label)
     _build_discovery_overlay()
     _build_audio_popup()
+
+    var codex_bar := Button.new()
+    codex_bar.name = "CodexBottomBar"
+    codex_bar.text = "✦   OPEN CODEX   •   BESTIARY & COLLECTION   ✦"
+    codex_bar.tooltip_text = "Open the Bestiary, specimen collection and resonance slots"
+    codex_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    codex_bar.custom_minimum_size = Vector2(0, 54)
+    codex_bar.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _style_choice_button(codex_bar, Color("b58bea"))
+    codex_bar.add_theme_font_size_override("font_size", 16)
+    codex_bar.pressed.connect(_open_bestiary)
+    root.add_child(codex_bar)
 
 
 func _build_discovery_overlay() -> void:
@@ -965,13 +978,7 @@ func _handle_canvas_input(event: InputEvent) -> void:
         if drag_candidate_id != "":
             _update_machine_drag(event.position)
     elif event is InputEventMouseButton:
-        if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-            play_sfx("click")
-            cam.zoom = (cam.zoom * 1.1).clamp(Vector2(1.55, 1.55), Vector2(2.2, 2.2))
-        elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-            play_sfx("click")
-            cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.55, 1.55), Vector2(2.2, 2.2))
-        elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+        if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
             _begin_machine_drag(event.position)
         elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
             _finish_machine_drag()
