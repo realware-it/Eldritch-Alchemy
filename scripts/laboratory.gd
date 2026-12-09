@@ -252,7 +252,10 @@ func move_machine(kind: String, new_position: Vector2) -> void:
     sprite.position = new_position + Vector2(0, 15.0 - height * 0.5)
     sprite_home_positions[kind] = sprite.position
     if kind == "Reactor":
-        _setup_reactor_effects()
+        if reactor_glow != null:
+            reactor_glow.position = sprite.position + Vector2(0, -4)
+        if reactor_bubbles != null:
+            reactor_bubbles.position = sprite.position + Vector2(0, 2)
     queue_redraw()
 
 
