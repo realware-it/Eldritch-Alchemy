@@ -104,6 +104,7 @@ var machines := [
 func _ready() -> void:
     get_window().min_size = Vector2i(360, 640)
     _load_art_assets()
+    _load_machine_layout()
     economy.load_game()
     _build_ui()
     _setup_music()
@@ -284,7 +285,7 @@ func _build_ui() -> void:
     tools_button.tooltip_text = "Open testing tools for economy, specimens and UI"
     tools_button.pressed.connect(_open_dev_tools)
     dev_panel.add_child(tools_button)
-    utility_nav.add_child(dev_panel)
+    root.add_child(dev_panel)
 
     dev_tools_popup = PopupPanel.new()
     dev_tools_popup.name = "DeveloperToolbox"
@@ -899,6 +900,26 @@ func _choose(id:String)->void:
             return
 
 
+func _load_machine_layout() -> void:
+    var config := ConfigFile.new()
+    if config.load("user://machine_layout.cfg") != OK:
+        return
+    for item in machines:
+        var machine_id := str(item["id"])
+        if config.has_section_key("machines", machine_id):
+            item["position"] = config.get_value("machines", machine_id, item["position"])
+
+
+func _save_machine_layout() -> void:
+    var config := ConfigFile.new()
+    config.load("user://machine_layout.cfg")
+    for item in machines:
+        config.set_value("machines", str(item["id"]), item["position"])
+    var error := config.save("user://machine_layout.cfg")
+    if error != OK:
+        push_warning("Unable to save machine layout: %s" % error)
+
+
 func _apply_reactor_coordinates() -> void:
     var new_position := Vector2(reactor_x_input.value, reactor_y_input.value)
     for item in machines:
@@ -909,6 +930,7 @@ func _apply_reactor_coordinates() -> void:
         world.call("set_machines", _machines_for_room(current_room_index))
         world.call("set_reactor_life", true)
         world.call("select_machine", "Reactor")
+    _save_machine_layout()
     _show_feedback("REACTOR POSITION: X %.0f • Y %.0f" % [new_position.x, new_position.y], Color("69d9c8"))
 
 
