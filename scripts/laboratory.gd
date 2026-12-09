@@ -166,16 +166,32 @@ func _setup_background() -> void:
     background_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     background_sprite.centered = true
     background_sprite.position = Vector2.ZERO
-    # Fit the laboratory artwork to the compact horizontal viewport.
-    # The main screen reserves the lower area for menus and information.
-    var visible_world_size := Vector2(720.0, 430.0) / 1.35
-    var scale_x := visible_world_size.x / float(LAB_BACKGROUND.get_width())
-    var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
-    var fit_scale := maxf(scale_x, scale_y)
-    background_sprite.scale = Vector2.ONE * fit_scale
     background_sprite.z_index = -100
     add_child(background_sprite)
     move_child(background_sprite, 0)
+    _fit_background()
+
+
+func _fit_background() -> void:
+    if LAB_BACKGROUND == null or background_sprite == null:
+        return
+    var visible_world_size := Vector2(720.0, 430.0) / 1.35
+    var scale_x := visible_world_size.x / float(LAB_BACKGROUND.get_width())
+    var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
+    background_sprite.scale = Vector2.ONE * maxf(scale_x, scale_y)
+
+
+func set_room_background(path: String) -> void:
+    var image := Image.load_from_file(path)
+    if image == null or image.is_empty():
+        image = Image.load_from_file("res://assets/lab/bg_lab.png")
+    if image == null or image.is_empty():
+        push_warning("Unable to load room background: " + path)
+        return
+    LAB_BACKGROUND = ImageTexture.create_from_image(image)
+    if background_sprite != null:
+        background_sprite.texture = LAB_BACKGROUND
+        _fit_background()
 
 func set_machines(value:Array) -> void:
     machines=value
