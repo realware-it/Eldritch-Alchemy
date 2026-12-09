@@ -6,6 +6,12 @@ const BORDER := Color("65536d")
 const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
 const GAME_TICK := 5.0
+const ROOMS := [
+    {"id":"reactor", "name":"REACTOR", "machines":["Reactor"], "background":"res://assets/lab/bg_lab.png"},
+    {"id":"synthesis", "name":"SYNTHESIS CHAMBER", "machines":["Tank"], "background":"res://assets/lab/bg_synthesis.png"},
+    {"id":"summoning", "name":"SUMMONING ROOM", "machines":[], "background":"res://assets/lab/bg_summoning.png"},
+    {"id":"workshop", "name":"WORKSHOP", "machines":["Extractor","Grimoire"], "background":"res://assets/lab/bg_workshop.png"}
+]
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
 var reagent_textures: Dictionary = {}
@@ -33,6 +39,12 @@ var music_enabled_button: CheckButton
 var viewport_area: Control
 var world: Node2D
 var cam: Camera2D
+var room_name_label: Label
+var current_room_index := -1
+var touch_start_position := Vector2.ZERO
+var touch_start_valid := false
+var reactor_x_input: SpinBox
+var reactor_y_input: SpinBox
 var detail: VBoxContainer
 var title_label: Label
 var info_label: Label
@@ -97,6 +109,7 @@ func _ready() -> void:
     _setup_music()
     _setup_sfx()
     _choose("Reactor")
+    _set_room(0, false)
     _refresh_economy()
 
 func _load_art_assets() -> void:
@@ -207,29 +220,47 @@ func _build_ui() -> void:
     brand.autowrap_mode = TextServer.AUTOWRAP_OFF
     brand.clip_text = true
     brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
+    room_name_label = _add_text(header_row,"REACTOR",12,GREEN,true)
+    room_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    room_name_label.custom_minimum_size.x = 105
     essence_label = _add_text(header_row,"0 ESS",14,GREEN,true)
     essence_label.autowrap_mode = TextServer.AUTOWRAP_OFF
     essence_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    essence_label.custom_minimum_size.x = 105
+    essence_label.custom_minimum_size.x = 82
+
+    var room_nav := HBoxContainer.new()
+    room_nav.add_theme_constant_override("separation", 4)
+    root.add_child(room_nav)
+    for room_index in range(ROOMS.size()):
+        var room_button := Button.new()
+        room_button.text = ["REACTOR", "SYNTH", "SUMMON", "WORKSHOP"][room_index]
+        room_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        room_button.custom_minimum_size.y = 34
+        room_button.pressed.connect(_set_room.bind(room_index))
+        room_nav.add_child(room_button)
+
+    var utility_nav := HBoxContainer.new()
+    utility_nav.add_theme_constant_override("separation", 5)
+    root.add_child(utility_nav)
     var bestiary_button := Button.new()
-    bestiary_button.text = "BOOK"
-    bestiary_button.tooltip_text = "Open the Forbidden Bestiary"
-    bestiary_button.custom_minimum_size = Vector2(55,30)
+    bestiary_button.text = "CODEX"
+    bestiary_button.tooltip_text = "Open the Codex"
+    bestiary_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    bestiary_button.custom_minimum_size.y = 32
     bestiary_button.pressed.connect(_open_bestiary)
-    header_row.add_child(bestiary_button)
+    utility_nav.add_child(bestiary_button)
 
     music_button = Button.new()
     music_button.text = "♫"
     music_button.tooltip_text = "Open audio settings"
-    music_button.custom_minimum_size = Vector2(38, 30)
+    music_button.custom_minimum_size = Vector2(42, 32)
     music_button.pressed.connect(_open_audio_settings)
-    header_row.add_child(music_button)
+    utility_nav.add_child(music_button)
 
     dev_mode_button = Button.new()
-    dev_mode_button.text = "DEV MODE"
+    dev_mode_button.text = "DEV"
     dev_mode_button.tooltip_text = "Show developer tools"
-    dev_mode_button.custom_minimum_size = Vector2(82, 30)
+    dev_mode_button.custom_minimum_size = Vector2(58, 32)
     var dev_button_style := StyleBoxFlat.new()
     dev_button_style.bg_color = Color("7d202b")
     dev_button_style.border_color = Color("e45b68")
@@ -238,7 +269,7 @@ func _build_ui() -> void:
     dev_mode_button.add_theme_stylebox_override("normal", dev_button_style)
     dev_mode_button.add_theme_color_override("font_color", Color("fff0f0"))
     dev_mode_button.pressed.connect(_toggle_dev_mode)
-    header_row.add_child(dev_mode_button)
+    utility_nav.add_child(dev_mode_button)
 
     dev_panel = HBoxContainer.new()
     dev_panel.visible = false
@@ -253,7 +284,7 @@ func _build_ui() -> void:
     tools_button.tooltip_text = "Open testing tools for economy, specimens and UI"
     tools_button.pressed.connect(_open_dev_tools)
     dev_panel.add_child(tools_button)
-    header_row.add_child(dev_panel)
+    utility_nav.add_child(dev_panel)
 
     dev_tools_popup = PopupPanel.new()
     dev_tools_popup.name = "DeveloperToolbox"
@@ -303,6 +334,32 @@ func _build_ui() -> void:
     dev_tools_content.add_child(machine_row_two)
     _add_dev_tool_button(machine_row_two, "CHAMBER", _dev_test_machine.bind("Tank"))
     _add_dev_tool_button(machine_row_two, "GRIMOIRE", _dev_test_machine.bind("Grimoire"))
+    dev_tools_content.add_child(HSeparator.new())
+    _add_text(dev_tools_content, "REACTOR POSITION • WORLD COORDINATES", 13, Color("69d9c8"), true)
+    var coordinate_row := HBoxContainer.new()
+    coordinate_row.add_theme_constant_override("separation", 6)
+    dev_tools_content.add_child(coordinate_row)
+    var x_column := VBoxContainer.new()
+    x_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    coordinate_row.add_child(x_column)
+    _add_text(x_column, "X • LEFT / RIGHT", 11, GOLD, true)
+    reactor_x_input = SpinBox.new()
+    reactor_x_input.min_value = -1200
+    reactor_x_input.max_value = 1200
+    reactor_x_input.step = 5
+    reactor_x_input.value = float(machines[0]["position"].x)
+    x_column.add_child(reactor_x_input)
+    var y_column := VBoxContainer.new()
+    y_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    coordinate_row.add_child(y_column)
+    _add_text(y_column, "Y • UP / DOWN", 11, GOLD, true)
+    reactor_y_input = SpinBox.new()
+    reactor_y_input.min_value = -1200
+    reactor_y_input.max_value = 1200
+    reactor_y_input.step = 5
+    reactor_y_input.value = float(machines[0]["position"].y)
+    y_column.add_child(reactor_y_input)
+    _add_dev_tool_button(dev_tools_content, "APPLY REACTOR POSITION", _apply_reactor_coordinates)
     dev_tools_content.add_child(HSeparator.new())
     _add_text(dev_tools_content, "SOUND EFFECT TESTS", 13, Color("b58bea"), true)
     var sound_events := ["click", "select", "start", "refine", "synthesis", "discovery", "upgrade", "error"]
@@ -783,6 +840,47 @@ func _style(panel:PanelContainer,color:Color,margin:int=14)->void:
     sb.set_content_margin_all(margin)
     panel.add_theme_stylebox_override("panel",sb)
 
+func _machines_for_room(room_index: int) -> Array:
+    var allowed: Array = ROOMS[room_index]["machines"]
+    var result: Array = []
+    for item in machines:
+        if allowed.has(str(item["id"])):
+            result.append(item)
+    return result
+
+
+func _set_room(room_index: int, play_sound: bool = true) -> void:
+    if room_index < 0 or room_index >= ROOMS.size():
+        return
+    if current_room_index == room_index and world != null:
+        return
+    if play_sound:
+        play_sfx("select")
+    current_room_index = room_index
+    room_name_label.text = str(ROOMS[room_index]["name"])
+    world.call("set_machines", _machines_for_room(room_index))
+    world.call("set_room_background", str(ROOMS[room_index]["background"]))
+    match str(ROOMS[room_index]["id"]):
+        "reactor":
+            _choose("Reactor")
+        "synthesis":
+            _choose("Tank")
+        "summoning":
+            chosen = ""
+            for control in reactor_controls + refinery_controls + synthesis_controls:
+                control.visible = false
+            title_label.text = "SUMMONING ROOM"
+            info_label.text = "A ritual chamber awaiting its first summoning apparatus."
+        "workshop":
+            _choose("Extractor")
+
+
+func _navigate_room(direction: int) -> void:
+    var next_index := clampi(current_room_index + direction, 0, ROOMS.size() - 1)
+    if next_index != current_room_index:
+        _set_room(next_index)
+
+
 func _choose(id:String)->void:
     if chosen != id:
         play_sfx("select")
@@ -800,13 +898,36 @@ func _choose(id:String)->void:
             world.call("select_machine",id)
             return
 
+
+func _apply_reactor_coordinates() -> void:
+    var new_position := Vector2(reactor_x_input.value, reactor_y_input.value)
+    for item in machines:
+        if str(item["id"]) == "Reactor":
+            item["position"] = new_position
+            break
+    if current_room_index == 0:
+        world.call("set_machines", _machines_for_room(current_room_index))
+        world.call("set_reactor_life", true)
+        world.call("select_machine", "Reactor")
+    _show_feedback("REACTOR POSITION: X %.0f • Y %.0f" % [new_position.x, new_position.y], Color("69d9c8"))
+
+
 func _canvas_to_world(canvas_pos: Vector2) -> Vector2:
     var vp: Viewport = cam.get_viewport()
     var local: Vector2 = canvas_pos * Vector2(vp.size) / viewport_area.size
     return cam.get_screen_center_position() + (local - Vector2(vp.size) * 0.5) / cam.zoom
 
 func _handle_canvas_input(event: InputEvent) -> void:
-    if event is InputEventMouseButton:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            touch_start_position = event.position
+            touch_start_valid = true
+        elif touch_start_valid:
+            var swipe_delta := event.position.x - touch_start_position.x
+            if absf(swipe_delta) >= 80.0:
+                _navigate_room(-1 if swipe_delta > 0.0 else 1)
+            touch_start_valid = false
+    elif event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
             play_sfx("click")
             cam.zoom = (cam.zoom * 1.1).clamp(Vector2(1.55, 1.55), Vector2(2.2, 2.2))
@@ -1302,8 +1423,8 @@ func _reset_game() -> void:
     bestiary_panel.visible = false
     for machine_id in machine_completion_flash:
         machine_completion_flash[machine_id] = 0.0
-    cam.position = Vector2(0, -60)
-    cam.zoom = Vector2(1.55, 1.55)
+    cam.position = Vector2(0, -25)
+    cam.zoom = Vector2(1.35, 1.35)
     _choose("Reactor")
     _refresh_economy()
     _show_feedback("NEW EXPERIMENT STARTED", Color("ff7777"))
