@@ -388,7 +388,7 @@ func _build_ui() -> void:
     var center := PanelContainer.new()
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     center.size_flags_vertical = Control.SIZE_FILL
-    center.custom_minimum_size.y = 430
+    center.custom_minimum_size.y = 220
     _style(center,Color("171b25"), 2)
     content.add_child(center)
     viewport_area = Control.new()
@@ -405,7 +405,7 @@ func _build_ui() -> void:
     viewport_area.add_child(sub)
     var vp := SubViewport.new()
     vp.transparent_bg = false
-    vp.size = Vector2i(720,430)
+    vp.size = Vector2i(720,440)
     vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     vp.gui_disable_input = true
     sub.add_child(vp)
@@ -413,8 +413,8 @@ func _build_ui() -> void:
     world.set_script(load("res://scripts/laboratory.gd"))
     vp.add_child(world)
     cam = Camera2D.new()
-    cam.position = Vector2(0,-25)
-    cam.zoom = Vector2(1.35,1.35)
+    cam.position = Vector2(0,-30)
+    cam.zoom = Vector2(1.15,1.15)
     cam.enabled = true
     vp.add_child(cam)
     world.call("set_machines",machines)
@@ -1423,8 +1423,8 @@ func _reset_game() -> void:
     bestiary_panel.visible = false
     for machine_id in machine_completion_flash:
         machine_completion_flash[machine_id] = 0.0
-    cam.position = Vector2(0, -25)
-    cam.zoom = Vector2(1.35, 1.35)
+    cam.position = Vector2(0, -30)
+    cam.zoom = Vector2(1.15, 1.15)
     _choose("Reactor")
     _refresh_economy()
     _show_feedback("NEW EXPERIMENT STARTED", Color("ff7777"))
