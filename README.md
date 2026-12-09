@@ -41,4 +41,4 @@ Game progress is stored locally in `user://eldritch_save.json`. Machine placemen
 
 The M001 economy, save/offline flow, specimen progression, Codex, effects and room-navigation shell are implemented in source but still require local Godot runtime testing. Validate save/load migration, offline completion, unlock progression, fusion consumption, resonance effects, room swipe/navigation, background fitting, reactor coordinate placement, responsive layout and a complete progression loop before calling the vertical slice stable.
 
-See `docs/GDD_M001.md` for the design baseline and `docs/ROOM_BACKGROUND_PROMPTS.md` for prompts for the additional room backgrounds.
+See `docs/GDD_M001.md` for the design baseline, `docs/TEST_CHECKLIST_M001.md` for the runtime test sequence, and `docs/ROOM_BACKGROUND_PROMPTS.md` for room background prompts.
