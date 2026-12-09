@@ -43,7 +43,7 @@ Fusion consumes 2 explicitly selected duplicates of the same species to increase
 Three resonance slots unlock after discovering Omm'Raal. A specimen can occupy only one slot.
 
 ## Forbidden Codex interface
-The BOOK button opens one Codex with three internal pages:
+The CODEX button opens one Codex with three internal pages:
 - Bestiary: permanent species discovery records. A species entry remains visible after every specimen has been sacrificed; undiscovered entries are shown as unknown.
 - Collection: owned specimens, per-species storage capacity, storage expansion, specimen selection and fusion.
 - Resonance: the three active slots, assignment/clearing controls and currently active bonuses.
@@ -61,12 +61,12 @@ No Knowledge for duplicates.
 PvE/PvP/ranked, combat stats, relics, prestige, additional substances/species, genetic trees, expeditions and storefront systems. No implementation in M001.
 
 ## Milestones
-M001-A: isometric lab scaffold and fixed code-defined machine positions (implemented; runtime validation pending).
+M001-A: isometric lab scaffold, camera, machine selection and code-defined machine positions (implemented; runtime validation pending). DEV coordinate controls are now available for precise placement.
 M001-B: idle economy, autosave and capped offline progress (implemented; runtime validation pending).
 M001-C: three reagents, sequential refining and progressive unlocks (implemented; runtime validation pending).
 M001-D: three species, rarity rolls, species-specific traits and discovery rewards (implemented; runtime validation pending).
 M001-E: bestiary, three resonance slots, trait effects and specimen fusion (implemented; runtime validation pending).
-M001-F: visual effects, audio, mobile portrait layout, balance, regression tests and stable vertical slice (in progress). The simulation clock now advances in 5-second steps, shown by a framed Grimoire-pink progress bar with a centered duration badge. Economy jobs still advance by elapsed seconds, so the existing 15/20/30/45/60-second recipes retain their intended durations.
+M001-F: visual effects, audio, responsive mobile layout, balance, regression tests and stable vertical slice (in progress). The simulation clock advances in 5-second steps, shown by a framed Grimoire-pink progress bar. Economy jobs still advance by elapsed seconds, preserving their intended durations. The presentation is being reorganized into a compact horizontal room viewport above the persistent lower interface. A four-room navigation shell is implemented in source: Reactor, Synthesis Chamber, Summoning Room and Workshop. Left/right touch swipes and room buttons navigate between rooms; Codex, DEV and audio controls sit below the tick bar. Room-specific background paths are wired with the current laboratory background as fallback until new artwork is added. Runtime validation is pending.
 
 ## Open validation
 Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests.
@@ -74,6 +74,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 
 ### Implemented in current pass
 - Machine shader activity effects: a slow reactor pulse, refinery scan motion, synthesis-chamber liquid shimmer and Grimoire rune shimmer, activated only for the corresponding machine state.
+- Horizontal laboratory viewport with a persistent lower information/menu area; four-room navigation shell and DEV X/Y positioning controls for the reactor are implemented in source, pending Godot runtime verification.
 - Procedurally generated contextual SFX for clicks/events: start, refining completion, synthesis completion, discovery, upgrade and error feedback. No extra audio downloads required.
 - Audio settings popup with independent music/effects volume and effects/music enable toggles.
 - Refinery progress bar with reagent-specific colors: Void Ichor crimson, Sepulchral Salts amethyst, Astral Residue cyan.
