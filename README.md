@@ -19,7 +19,7 @@ Lovecraftian incremental alchemy game built with Godot 4.6. Development branch: 
 - Three resonance slots and specimen bonuses.
 - Four-room presentation shell: Reactor, Synthesis Chamber, Summoning Room and Workshop.
 - Touch swipe and navigation buttons switch rooms; Codex, DEV and audio controls are below the simulation tick bar.
-- DEV tools include adjustable Reactor X/Y world coordinates.
+- DEV tools include adjustable Reactor X/Y world coordinates; any visible machine can be dragged to a new position, saved automatically, and retained between sessions.
 - Room-specific background assets are expected at:
   - `assets/lab/bg_synthesis.png`
   - `assets/lab/bg_summoning.png`
