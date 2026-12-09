@@ -17,7 +17,7 @@ var reactor_glow: Sprite2D
 var reactor_has_life := true
 var test_activity_remaining: Dictionary = {}
 var SPRITES: Dictionary = {}
-const SPRITE_HEIGHTS := {"Reactor": 265.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
+const SPRITE_HEIGHTS := {"Reactor": 230.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
 
 # Machine positions are defined centrally in main.gd.
 func _machine_position(item: Dictionary) -> Vector2:
@@ -175,7 +175,7 @@ func _setup_background() -> void:
 func _fit_background() -> void:
     if LAB_BACKGROUND == null or background_sprite == null:
         return
-    var visible_world_size := Vector2(720.0, 430.0) / 1.35
+    var visible_world_size := Vector2(720.0, 440.0) / 1.15
     var scale_x := visible_world_size.x / float(LAB_BACKGROUND.get_width())
     var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
     background_sprite.scale = Vector2.ONE * maxf(scale_x, scale_y)
