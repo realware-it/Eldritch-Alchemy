@@ -957,7 +957,7 @@ func _handle_canvas_input(event: InputEvent) -> void:
             if touched_machine:
                 _finish_machine_drag()
             elif touch_start_valid:
-                var swipe_delta := event.position.x - touch_start_position.x
+                var swipe_delta: float = event.position.x - touch_start_position.x
                 if absf(swipe_delta) >= 80.0:
                     _navigate_room(-1 if swipe_delta > 0.0 else 1)
             touch_start_valid = false
