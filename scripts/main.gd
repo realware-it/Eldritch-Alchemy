@@ -7,10 +7,9 @@ const GOLD := Color("e0bf87")
 const GREEN := Color("75df97")
 const GAME_TICK := 5.0
 const ROOMS := [
-    {"id":"reactor", "name":"REACTOR", "machines":["Reactor"], "background":"res://assets/lab/bg_lab.png"},
-    {"id":"synthesis", "name":"SYNTHESIS CHAMBER", "machines":["Tank"], "background":"res://assets/lab/bg_synthesis.png"},
-    {"id":"summoning", "name":"SUMMONING ROOM", "machines":[], "background":"res://assets/lab/bg_summoning.png"},
-    {"id":"workshop", "name":"WORKSHOP", "machines":["Extractor","Grimoire"], "background":"res://assets/lab/bg_workshop.png"}
+    {"id":"reactor", "name":"REACTOR", "machines":["Reactor"], "background":"res://assets/lab/bg_reactor.png"},
+    {"id":"summoning", "name":"SUMMON", "machines":["Tank"], "background":"res://assets/lab/bg_summon.png"},
+    {"id":"synthesis", "name":"SYNTH", "machines":["Extractor","Grimoire"], "background":"res://assets/lab/bg_synthesis.png"}
 ]
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
@@ -104,7 +103,7 @@ var machine_completion_flash: Dictionary = {"Extractor": 0.0, "Tank": 0.0}
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "position":Vector2(10, 50), "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
     {"id":"Extractor", "name":"Essence Refinery", "position":Vector2(-130, 210), "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
-    {"id":"Tank", "name":"Synthesis Chamber", "position":Vector2(140, 230), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Combines refined reagents into eldritch specimens."},
+    {"id":"Tank", "name":"Summoner", "position":Vector2(140, 230), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Calls dormant specimens into existence through alchemical rites."},
     {"id":"Grimoire", "name":"Eldritch Grimoire Abstractor", "position":Vector2(-10, -160), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"A dormant, sentient apparatus that will one day interpret the secrets hidden within your creations."}
 ]
 
@@ -258,10 +257,10 @@ func _build_ui() -> void:
     room_nav_frame.add_child(room_nav)
     for room_index in range(ROOMS.size()):
         var room_button := Button.new()
-        room_button.text = ["REACTOR", "SYNTH", "SUMMON", "WORKSHOP"][room_index]
+        room_button.text = ["REACTOR", "SUMMON", "SYNTH"][room_index]
         room_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         room_button.custom_minimum_size.y = 58
-        var room_accents := [Color("39d9c3"), Color("b58bea"), Color("e47783"), Color("d6a86f")]
+        var room_accents := [Color("39d9c3"), Color("e47783"), Color("b58bea")]
         _style_choice_button(room_button, room_accents[room_index])
         room_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
         room_button.add_theme_font_size_override("font_size", 15)
@@ -973,15 +972,9 @@ func _set_room(room_index: int, play_sound: bool = true) -> void:
     match str(ROOMS[room_index]["id"]):
         "reactor":
             _choose("Reactor")
-        "synthesis":
-            _choose("Tank")
         "summoning":
-            chosen = ""
-            for control in reactor_controls + refinery_controls + synthesis_controls:
-                control.visible = false
-            title_label.text = "SUMMONING ROOM"
-            info_label.text = "A ritual chamber awaiting its first summoning apparatus."
-        "workshop":
+            _choose("Tank")
+        "synthesis":
             _choose("Extractor")
 
 
