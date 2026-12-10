@@ -362,7 +362,6 @@ func _build_ui() -> void:
     _add_dev_tool_button(machine_row_two, "GRIMOIRE", _dev_test_machine.bind("Grimoire"))
     dev_tools_content.add_child(HSeparator.new())
     _add_text(dev_tools_content, "MACHINE PLACEMENT", 13, Color("69d9c8"), true)
-    _add_text(dev_tools_content, "Drag any machine in the room to reposition it. Positions are saved automatically.", 11, Color("c2b5c8"))
     _add_text(dev_tools_content, "REACTOR POSITION • WORLD COORDINATES", 13, Color("69d9c8"), true)
     var coordinate_row := HBoxContainer.new()
     coordinate_row.add_theme_constant_override("separation", 6)
