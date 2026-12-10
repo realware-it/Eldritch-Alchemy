@@ -175,10 +175,14 @@ func _setup_background() -> void:
 func _fit_background() -> void:
     if LAB_BACKGROUND == null or background_sprite == null:
         return
-    var visible_world_size := Vector2(720.0, 440.0)
+    # Fill the complete SubViewport rectangle: do not leave clear-color bands
+    # above or below the room artwork when its source aspect ratio differs.
+    var visible_world_size := get_viewport_rect().size
+    if visible_world_size.x <= 0.0 or visible_world_size.y <= 0.0:
+        visible_world_size = Vector2(720.0, 440.0)
     var scale_x := visible_world_size.x / float(LAB_BACKGROUND.get_width())
     var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
-    background_sprite.scale = Vector2.ONE * maxf(scale_x, scale_y)
+    background_sprite.scale = Vector2(scale_x, scale_y)
 
 
 func set_room_background(path: String) -> void:
