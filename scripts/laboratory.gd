@@ -141,7 +141,7 @@ func _load_machine_textures() -> void:
     var paths := {
         "Reactor": "res://assets/lab/reactor.png",
         "Extractor": "res://assets/machines/essence_refinery.png",
-        "Tank": "res://assets/machines/synthesis_chamber.png",
+        "Tank": "res://assets/machines/summoner.png",
         "Grimoire": "res://assets/machines/grimoire_abstractor.png"
     }
     for kind in paths:
@@ -150,7 +150,7 @@ func _load_machine_textures() -> void:
             push_warning("Unable to load machine image: " + paths[kind])
             continue
         SPRITES[kind] = ImageTexture.create_from_image(image)
-    var bg_image := Image.load_from_file("res://assets/lab/bg_lab.png")
+    var bg_image := Image.load_from_file("res://assets/lab/bg_reactor.png")
     if bg_image != null and not bg_image.is_empty():
         LAB_BACKGROUND = ImageTexture.create_from_image(bg_image)
     else:
