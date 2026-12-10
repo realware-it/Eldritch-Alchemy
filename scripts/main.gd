@@ -185,15 +185,15 @@ func _build_ui() -> void:
     var header := PanelContainer.new()
     header.custom_minimum_size.y = 54
     header.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-    _style(header, PANEL, 6)
+    _style(header, Color("151923"), 6)
     root.add_child(header)
 
     # Five-second tick bar: slightly taller, with a readable live counter centered inside.
     var tick_frame := PanelContainer.new()
     tick_frame.custom_minimum_size = Vector2(0, 38)
     var tick_frame_style := StyleBoxFlat.new()
-    tick_frame_style.bg_color = Color("21151f")
-    tick_frame_style.border_color = Color("b34d70")
+    tick_frame_style.bg_color = Color("151923")
+    tick_frame_style.border_color = Color("4b5964")
     tick_frame_style.set_border_width_all(2)
     tick_frame_style.set_corner_radius_all(6)
     tick_frame_style.set_content_margin_all(3)
@@ -270,7 +270,7 @@ func _build_ui() -> void:
 
     var utility_frame := PanelContainer.new()
     utility_frame.custom_minimum_size.y = 54
-    _style(utility_frame, Color("111722"), 6)
+    _style(utility_frame, Color("151923"), 7)
     root.add_child(utility_frame)
     var utility_nav := HBoxContainer.new()
     utility_nav.add_theme_constant_override("separation", 8)
@@ -411,14 +411,15 @@ func _build_ui() -> void:
 
     var content := VBoxContainer.new()
     content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    content.add_theme_constant_override("separation", 6)
+    content.add_theme_constant_override("separation", 0)
     root.add_child(content)
-    var center := PanelContainer.new()
+    # The artwork viewport fills its row with no panel frame or exposed gray gutters.
+    var center := Control.new()
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     center.size_flags_vertical = Control.SIZE_EXPAND_FILL
     center.size_flags_stretch_ratio = 1.45
     center.custom_minimum_size.y = 320
-    _style(center,Color("0d141d"), 4)
+    center.clip_contents = true
     content.add_child(center)
     viewport_area = Control.new()
     viewport_area.clip_contents = true
@@ -447,34 +448,11 @@ func _build_ui() -> void:
     cam.enabled = true
     vp.add_child(cam)
     world.call("set_machines",machines)
-    var caption := Label.new()
-    caption.text = "DRAG MACHINES TO REPOSITION  •  SELECT"
-    caption.add_theme_font_size_override("font_size",14)
-    caption.add_theme_color_override("font_color",GOLD)
-    caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-    caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    viewport_area.add_child(caption)
-    var shortcuts := HBoxContainer.new()
-    shortcuts.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    shortcuts.position = Vector2(-148,8)
-    shortcuts.add_theme_constant_override("separation",3)
-    viewport_area.add_child(shortcuts)
-    for id in ["Reactor","Extractor","Tank","Grimoire"]:
-        var button := Button.new()
-        button.text = {"Reactor":"R","Extractor":"F","Tank":"S","Grimoire":"G"}[id]
-        button.tooltip_text = {"Reactor":"Primordial Reactor","Extractor":"Essence Refinery","Tank":"Synthesis Chamber","Grimoire":"Eldritch Grimoire Abstractor"}[id]
-        button.custom_minimum_size = Vector2(48,48)
-        _style_choice_button(button, {"Reactor":Color("39d9c3"), "Extractor":Color("a6ff67"), "Tank":Color("c68aff"), "Grimoire":Color("ff668f")}[id])
-        button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-        button.add_theme_font_size_override("font_size", 15)
-        button.pressed.connect(_choose.bind(id))
-        shortcuts.add_child(button)
     var sidebar := PanelContainer.new()
     sidebar.custom_minimum_size.y = 0
     sidebar.size_flags_vertical = Control.SIZE_EXPAND_FILL
     sidebar.size_flags_stretch_ratio = 1.0
-    _style(sidebar,Color("151923"), 12)
+    _style(sidebar,Color("151923"), 8)
     content.add_child(sidebar)
     var scroller := ScrollContainer.new()
     scroller.custom_minimum_size.y = 0
