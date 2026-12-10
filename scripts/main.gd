@@ -919,9 +919,16 @@ func _add_text(parent:Node,text_value:String,font_size:int,color:Color,bold:bool
     var l := Label.new()
     l.text = text_value
     l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    l.add_theme_font_size_override("font_size",font_size)
-    l.add_theme_color_override("font_color",color)
-    if bold: l.add_theme_color_override("font_shadow_color",Color("00000088"))
+    # Keep secondary labels readable; very small sizes were disappearing at normal window scale.
+    var readable_size := maxi(font_size, 14)
+    if readable_size <= 15:
+        readable_size += 1
+    l.add_theme_font_size_override("font_size", readable_size)
+    if bold and display_font != null:
+        l.add_theme_font_override("font", display_font)
+    l.add_theme_color_override("font_color", color)
+    if bold:
+        l.add_theme_color_override("font_shadow_color", Color("00000088"))
     parent.add_child(l)
     return l
 
