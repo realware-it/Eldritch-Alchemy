@@ -7,7 +7,7 @@ Use this checklist in Godot 4.6 after pulling the latest `develop` branch. Recor
 - [ ] Header, tick bar and tick counter are readable at the normal desktop window size.
 - [ ] Resize the window and check that the room viewport and lower controls remain usable.
 - [ ] Check the portrait-sized window (minimum 360 × 640) for clipped or inaccessible controls.
-- [ ] Room buttons navigate to Reactor, Synthesis, Summoning and Workshop.
+- [ ] Room buttons navigate to Reactor, Summon and Synth.
 - [ ] Horizontal swipe navigates rooms when started on empty background.
 - [ ] Each visible machine can be selected and dragged; its position is saved after release.
 - [ ] Leave and re-enter a room: machine positions remain correct.
@@ -55,7 +55,7 @@ Use this checklist in Godot 4.6 after pulling the latest `develop` branch. Recor
 ## 6. Audio, effects and final regression
 - [ ] Music settings independently control music and sound effects.
 - [ ] Click, select, refine, synthesis, discovery, upgrade and error SFX play at sensible volume.
-- [ ] Reactor, Refinery and Synthesis Chamber show their active visual states.
+- [ ] Reactor, Refinery and Summoner show their active visual states.
 - [ ] Completion effects appear at the correct machine.
 - [ ] No machine or particle effect causes a visible performance drop.
 - [ ] Complete a fresh progression run through all three species and record elapsed play time.
