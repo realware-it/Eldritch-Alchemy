@@ -8,16 +8,10 @@ var total_time := 0.0
 var sprite_nodes: Dictionary = {}
 var sprite_home_positions: Dictionary = {}
 var sprite_home_scales: Dictionary = {}
-const OUTLINE_SHADER = preload("res://shaders/machine_outline.gdshader")
 var LAB_BACKGROUND: Texture2D
 var background_sprite: Sprite2D
-var completion_particles: CPUParticles2D
-var reactor_bubbles: CPUParticles2D
-var reactor_glow: Sprite2D
-var reactor_has_life := true
-var test_activity_remaining: Dictionary = {}
 var SPRITES: Dictionary = {}
-const SPRITE_HEIGHTS := {"Reactor": 230.0, "Extractor": 155.0, "Tank": 170.0, "Grimoire": 170.0}
+const SPRITE_HEIGHTS := {"Reactor": 230.0, "Extractor": 155.0, "Tank": 170.0}
 
 # Machine positions are defined centrally in main.gd.
 func _machine_position(item: Dictionary) -> Vector2:
@@ -26,114 +20,19 @@ func _machine_position(item: Dictionary) -> Vector2:
 func _ready() -> void:
     _load_machine_textures()
     _setup_background()
-    _setup_completion_particles()
     queue_redraw()
 
 
-func _setup_completion_particles() -> void:
-    completion_particles = CPUParticles2D.new()
-    completion_particles.name = "MachineCompletionParticles"
-    completion_particles.emitting = false
-    completion_particles.one_shot = true
-    completion_particles.amount = 34
-    completion_particles.lifetime = 0.9
-    completion_particles.explosiveness = 0.92
-    completion_particles.direction = Vector2(0, -1)
-    completion_particles.spread = 180.0
-    completion_particles.gravity = Vector2(0, 24)
-    completion_particles.initial_velocity_min = 38.0
-    completion_particles.initial_velocity_max = 118.0
-    completion_particles.scale_amount_min = 1.2
-    completion_particles.scale_amount_max = 3.0
-    completion_particles.z_index = 100
-    add_child(completion_particles)
-
-
-func play_completion_burst(kind: String, tint: Color) -> void:
-    if completion_particles == null:
-        return
-    for item in machines:
-        if str(item.get("id", "")) == kind:
-            completion_particles.position = _machine_position(item) + Vector2(0, -72)
-            completion_particles.color = tint
-            completion_particles.restart()
-            completion_particles.emitting = true
-            return
-
-
-func _make_bubble_texture() -> Texture2D:
-    var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-    for y in range(16):
-        for x in range(16):
-            var distance := Vector2(x - 7.5, y - 7.5).length()
-            var alpha := 0.0
-            if distance >= 5.0 and distance <= 6.7:
-                alpha = 0.72
-            elif distance < 5.0 and x < 6 and y < 6:
-                alpha = 0.18
-            image.set_pixel(x, y, Color(0.72, 0.96, 1.0, alpha))
-    return ImageTexture.create_from_image(image)
-
-
-func _make_glow_texture() -> Texture2D:
-    var image := Image.create(96, 96, false, Image.FORMAT_RGBA8)
-    for y in range(96):
-        for x in range(96):
-            var distance := Vector2(x - 47.5, y - 47.5).length() / 47.5
-            var alpha := pow(maxf(0.0, 1.0 - distance), 2.4) * 0.42
-            image.set_pixel(x, y, Color(0.08, 0.78, 1.0, alpha))
-    return ImageTexture.create_from_image(image)
+func play_completion_burst(_kind: String, _tint: Color) -> void:
+    pass
 
 
 func _setup_reactor_effects() -> void:
-    if reactor_glow != null:
-        reactor_glow.queue_free()
-    if reactor_bubbles != null:
-        reactor_bubbles.queue_free()
-    var reactor_item: Dictionary = {}
-    for item in machines:
-        if str(item.get("id", "")) == "Reactor":
-            reactor_item = item
-            break
-    if reactor_item.is_empty():
-        return
-    var reactor_home: Vector2 = _machine_position(reactor_item) + Vector2(0, 15.0 - SPRITE_HEIGHTS["Reactor"] * 0.5)
-
-    reactor_glow = Sprite2D.new()
-    reactor_glow.name = "ReactorLiquidGlow"
-    reactor_glow.texture = _make_glow_texture()
-    reactor_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-    reactor_glow.position = reactor_home + Vector2(0, -4)
-    reactor_glow.scale = Vector2(0.82, 0.82)
-    reactor_glow.modulate = Color(0.48, 0.9, 1.0, 0.78)
-    add_child(reactor_glow)
-
-    reactor_bubbles = CPUParticles2D.new()
-    reactor_bubbles.name = "ReactorBubbles"
-    reactor_bubbles.texture = _make_bubble_texture()
-    reactor_bubbles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-    reactor_bubbles.position = reactor_home + Vector2(0, 2)
-    reactor_bubbles.amount = 22
-    reactor_bubbles.lifetime = 2.8
-    reactor_bubbles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-    reactor_bubbles.emission_rect_extents = Vector2(20.0, 34.0)
-    reactor_bubbles.emitting = true
-    reactor_bubbles.direction = Vector2(0, -1)
-    reactor_bubbles.spread = 10.0
-    reactor_bubbles.gravity = Vector2(0, -3)
-    reactor_bubbles.initial_velocity_min = 9.0
-    reactor_bubbles.initial_velocity_max = 17.0
-    reactor_bubbles.scale_amount_min = 0.35
-    reactor_bubbles.scale_amount_max = 0.8
-    reactor_bubbles.color = Color(0.55, 0.92, 1.0, 0.88)
-    reactor_bubbles.z_index = 5
-    add_child(reactor_bubbles)
+    pass
 
 
-func set_reactor_life(active: bool) -> void:
-    reactor_has_life = active
-    if reactor_bubbles != null:
-        reactor_bubbles.amount = 20 if active else 12
+func set_reactor_life(_active: bool) -> void:
+    pass
 
 func _load_machine_textures() -> void:
     # Load PNGs from disk at runtime: direct preload() can fail on clean checkouts
@@ -141,8 +40,7 @@ func _load_machine_textures() -> void:
     var paths := {
         "Reactor": "res://assets/lab/reactor.png",
         "Extractor": "res://assets/machines/essence_refinery.png",
-        "Tank": "res://assets/machines/summoner.png",
-        "Grimoire": "res://assets/machines/grimoire_abstractor.png"
+        "Tank": "res://assets/machines/summoner.png"
     }
     for kind in paths:
         var image := Image.load_from_file(paths[kind])
@@ -231,14 +129,6 @@ func set_machines(value:Array) -> void:
         sprite.position = _machine_position(item) + Vector2(0,15.0-h*0.5)
         sprite_home_positions[kind] = sprite.position
         sprite_home_scales[kind] = sprite.scale
-        var mat := ShaderMaterial.new()
-        mat.shader = OUTLINE_SHADER
-        mat.set_shader_parameter("selected",kind == selected)
-        mat.set_shader_parameter("activity", false)
-        mat.set_shader_parameter("outline_color",_selection_color(kind))
-        mat.set_shader_parameter("activity_color",_selection_color(kind))
-        mat.set_shader_parameter("effect_type", {"Reactor":1, "Extractor":2, "Tank":3, "Grimoire":4}.get(kind, 0))
-        sprite.material = mat
         add_child(sprite)
         sprite_nodes[kind] = sprite
     _setup_reactor_effects()
@@ -275,75 +165,17 @@ func move_machine(kind: String, new_position: Vector2) -> void:
 
 
 func select_machine(value:String) -> void:
-    selected=value
-    for kind in sprite_nodes:
-        var sprite: Sprite2D = sprite_nodes[kind]
-        var mat: ShaderMaterial = sprite.material
-        mat.set_shader_parameter("selected",kind == selected)
+    selected = value
 
-func set_machine_activity(kind: String, active: bool, activity_color: Color, completion: float = 0.0) -> void:
-    if not sprite_nodes.has(kind):
-        return
-    var sprite: Sprite2D = sprite_nodes[kind]
-    var mat: ShaderMaterial = sprite.material
-    mat.set_shader_parameter("activity", 1.0 if active else 0.0)
-    mat.set_shader_parameter("activity_color", activity_color)
-    mat.set_shader_parameter("completion", clampf(completion, 0.0, 1.0))
+func set_machine_activity(_kind: String, _active: bool, _activity_color: Color, _completion: float = 0.0) -> void:
+    pass
 
 
-func test_machine_effect(kind: String, tint: Color) -> void:
-    if not sprite_nodes.has(kind):
-        return
-    test_activity_remaining[kind] = 2.5
-    set_machine_activity(kind, true, tint, 0.85)
-    if completion_particles == null:
-        return
-    for item in machines:
-        if str(item.get("id", "")) == kind:
-            completion_particles.position = _machine_position(item) + Vector2(0, -72)
-            completion_particles.color = tint
-            completion_particles.restart()
-            completion_particles.emitting = true
-            return
+func test_machine_effect(_kind: String, _tint: Color) -> void:
+    pass
 
-func _process(delta:float) -> void:
-    total_time += delta
-    if reactor_glow != null:
-        var life_pulse := 1.0 if reactor_has_life else 0.72
-        reactor_glow.modulate.a = (0.62 + 0.16 * sin(total_time * (2.1 if reactor_has_life else 1.25))) * life_pulse
-        var glow_scale := 0.82 + 0.025 * sin(total_time * 1.7)
-        reactor_glow.scale = Vector2.ONE * glow_scale
-    for kind in sprite_nodes:
-        var sprite: Sprite2D = sprite_nodes[kind]
-        var home: Vector2 = sprite_home_positions[kind]
-        var home_scale: Vector2 = sprite_home_scales[kind]
-        sprite.position = home
-        sprite.scale = home_scale
-        sprite.rotation = 0.0
-        match kind:
-            "Reactor":
-                var breath_strength := 0.004 if not reactor_has_life else 0.009
-                var breath := 1.0 + sin(total_time * (2.0 if not reactor_has_life else 2.7)) * breath_strength
-                sprite.scale = home_scale * breath
-            "Extractor":
-                sprite.position.y += sin(total_time * 3.2) * 0.45
-            "Tank":
-                sprite.position.y += sin(total_time * 1.65) * 0.85
-            "Grimoire":
-                sprite.position.y += sin(total_time * 1.1) * 1.6
-                sprite.rotation = sin(total_time * 0.7) * 0.008
-    for kind in test_activity_remaining.keys():
-        var remaining := float(test_activity_remaining[kind]) - delta
-        if remaining <= 0.0:
-            test_activity_remaining.erase(kind)
-            continue
-        test_activity_remaining[kind] = remaining
-        if sprite_nodes.has(kind):
-            var test_sprite: Sprite2D = sprite_nodes[kind]
-            var test_material := test_sprite.material as ShaderMaterial
-            test_material.set_shader_parameter("activity", 1.0)
-            test_material.set_shader_parameter("completion", clampf(remaining / 2.5, 0.0, 1.0))
-    queue_redraw()
+func _process(_delta:float) -> void:
+    pass
 
 func iso(cell:Vector2i)->Vector2:
     return Vector2((cell.x-cell.y)*TILE_W*0.5,(cell.x+cell.y)*TILE_H*0.5)
