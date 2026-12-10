@@ -69,6 +69,10 @@ var refining_buttons: Dictionary = {}
 var reagent_detail_label: Label
 var selected_reagent_id := "void_ichor"
 var synthesis_buttons: Dictionary = {}
+var synthesis_info_popup: PopupPanel
+var synthesis_info_label: Label
+var synthesis_action_button: Button
+var selected_synthesis_id := ""
 var synthesis_label: Label
 var collection_label: Label
 var bestiary_panel: PanelContainer
@@ -529,23 +533,25 @@ func _build_ui() -> void:
     synthesis_progress = _create_progress_bar(Color("b58ad9"))
     detail.add_child(synthesis_progress)
     synthesis_controls.append(synthesis_progress)
-    var species_list := VBoxContainer.new()
-    species_list.add_theme_constant_override("separation", 5)
+    var species_list := HBoxContainer.new()
+    species_list.name = "SummonChoices"
+    species_list.add_theme_constant_override("separation", 6)
+    species_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     detail.add_child(species_list)
     var species_icons := {"vhor_keth":"◈", "omm_raal":"✧", "thul_vess":"✹"}
     var species_colors := {"vhor_keth":Color("69d9c8"), "omm_raal":Color("b58bea"), "thul_vess":Color("e47783")}
     for id in ["vhor_keth","omm_raal","thul_vess"]:
         var recipe: Dictionary = economy.RECIPES[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 94)
+        button.custom_minimum_size = Vector2(0, 86)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        var needs_text := []
-        for reagent_id in recipe["needs"]:
-            needs_text.append("%d %s" % [int(recipe["needs"][reagent_id]), economy.REAGENTS[reagent_id]["name"]])
-        button.text = "%s  %s\n%s  •  %ds  •  POWER %d" % [species_icons[id], recipe["name"], " + ".join(needs_text), int(recipe["seconds"]), int(recipe["power"])]
-        button.tooltip_text = "Base power %d" % int(recipe["power"])
+        button.size_flags_stretch_ratio = 1.0
+        button.text = str(recipe["name"])
+        button.tooltip_text = "Select to view summon requirements and specimen details."
+        button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+        button.add_theme_font_size_override("font_size", 14)
         _style_choice_button(button, species_colors[id])
-        button.pressed.connect(_start_synthesis.bind(id))
+        button.pressed.connect(_show_synthesis_info.bind(id))
         species_list.add_child(button)
         synthesis_buttons[id] = button
         synthesis_controls.append(button)
@@ -577,15 +583,17 @@ func _build_ui() -> void:
     _build_discovery_overlay()
     _build_audio_popup()
 
+    _build_synthesis_info_popup()
+
     var codex_bar := Button.new()
     codex_bar.name = "CodexBottomBar"
-    codex_bar.text = "✦   OPEN CODEX   •   BESTIARY & COLLECTION   ✦"
-    codex_bar.tooltip_text = "Open the Bestiary, specimen collection and resonance slots"
+    codex_bar.text = "OPEN CODEX"
+    codex_bar.tooltip_text = "Open the Bestiary and specimen collection"
     codex_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    codex_bar.custom_minimum_size = Vector2(0, 76)
+    codex_bar.custom_minimum_size = Vector2(0, 58)
     codex_bar.alignment = HORIZONTAL_ALIGNMENT_CENTER
     _style_choice_button(codex_bar, Color("b58bea"))
-    codex_bar.add_theme_font_size_override("font_size", 18)
+    codex_bar.add_theme_font_size_override("font_size", 17)
     codex_bar.pressed.connect(_open_bestiary)
     root.add_child(codex_bar)
 
@@ -791,7 +799,7 @@ func _style_choice_button(button: Button, accent: Color) -> void:
     hover.border_color = accent.lightened(0.38)
     hover.set_border_width_all(3)
     hover.shadow_color = Color(accent.r, accent.g, accent.b, 0.58)
-    hover.shadow_size = 12
+    hover.shadow_size = 8
 
     var pressed := normal.duplicate() as StyleBoxFlat
     pressed.bg_color = Color("21172f")
@@ -892,21 +900,17 @@ func _set_button_activity_glow(button: Button, accent: Color, active: bool) -> v
 
 
 func _on_choice_button_hover(button: Button, hovering: bool) -> void:
-    if not is_instance_valid(button) or button.disabled:
+    if not is_instance_valid(button):
         return
-    button.pivot_offset = button.size * 0.5
-    var target_scale := Vector2(1.025, 1.025) if hovering else Vector2.ONE
-    var tween := button.create_tween()
-    tween.tween_property(button, "scale", target_scale, 0.13).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    # Keep the control inside its layout slot; hover feedback comes from its glow/border.
+    button.scale = Vector2.ONE
 
 
 func _on_choice_button_press(button: Button, pressing: bool) -> void:
-    if not is_instance_valid(button) or button.disabled:
+    if not is_instance_valid(button):
         return
-    button.pivot_offset = button.size * 0.5
-    var target_scale := Vector2(0.985, 0.985) if pressing else (Vector2(1.025, 1.025) if button.get_global_rect().has_point(get_global_mouse_position()) else Vector2.ONE)
-    var tween := button.create_tween()
-    tween.tween_property(button, "scale", target_scale, 0.08).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+    # No scale animation: square choices and narrow layouts must never overflow.
+    button.scale = Vector2.ONE
 
 func _create_progress_bar(fill_color: Color) -> ProgressBar:
     var bar := ProgressBar.new()
@@ -1162,6 +1166,69 @@ func _setup_sfx() -> void:
 func play_sfx(event_name: String) -> void:
     if sfx_manager != null:
         sfx_manager.call("play_event", event_name)
+
+
+func _build_synthesis_info_popup() -> void:
+    synthesis_info_popup = PopupPanel.new()
+    synthesis_info_popup.name = "SummonDetails"
+    synthesis_info_popup.size = Vector2i(340, 300)
+    _style_transparent_popup(synthesis_info_popup, Color("e47783"))
+    var panel := VBoxContainer.new()
+    panel.custom_minimum_size = Vector2(310, 260)
+    panel.add_theme_constant_override("separation", 9)
+    synthesis_info_popup.add_child(panel)
+    var heading := _add_text(panel, "SPECIMEN DETAILS", 15, GOLD, true)
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    synthesis_info_label = _add_text(panel, "Select a specimen.", 14, Color("e1d7ec"))
+    synthesis_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    synthesis_info_label.custom_minimum_size.y = 150
+    synthesis_action_button = Button.new()
+    synthesis_action_button.text = "BEGIN SUMMON"
+    synthesis_action_button.custom_minimum_size.y = 48
+    synthesis_action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _style_choice_button(synthesis_action_button, Color("e47783"))
+    synthesis_action_button.pressed.connect(_confirm_synthesis_selection)
+    panel.add_child(synthesis_action_button)
+    add_child(synthesis_info_popup)
+
+
+func _show_synthesis_info(species_id: String) -> void:
+    selected_synthesis_id = species_id
+    var recipe: Dictionary = economy.RECIPES[species_id]
+    var ingredient_lines: Array[String] = []
+    for reagent_id in recipe["needs"]:
+        ingredient_lines.append("%s: %d / %d" % [
+            economy.REAGENTS[reagent_id]["name"],
+            int(economy.inventory.get(reagent_id, 0)),
+            int(recipe["needs"][reagent_id])
+        ])
+    var requirements: Dictionary = economy.summon_requirements(species_id)
+    var sacrifice_lines: Array[String] = []
+    for required_species in requirements:
+        sacrifice_lines.append("%d × %s  (%d available)" % [
+            int(requirements[required_species]),
+            economy.RECIPES[required_species]["name"],
+            economy.eligible_specimen_count(required_species)
+        ])
+    var details := "%s\n\nREAGENTS\n%s\n\nSACRIFICE\n%s\n\nTIME: %.0f sec   •   POWER: %d" % [
+        str(recipe["name"]).to_upper(),
+        "\n".join(ingredient_lines),
+        "None required" if sacrifice_lines.is_empty() else "\n".join(sacrifice_lines),
+        economy.synthesis_duration(species_id),
+        int(recipe["power"])
+    ]
+    synthesis_info_label.text = details
+    synthesis_action_button.disabled = economy.synthesis_id != "" or not economy.can_prepare_synthesis(species_id)
+    synthesis_action_button.text = "CHAMBER BUSY" if economy.synthesis_id != "" else ("SUMMON SPECIMEN" if not synthesis_action_button.disabled else "REQUIREMENTS NOT MET")
+    synthesis_info_popup.popup_centered()
+    play_sfx("select")
+
+
+func _confirm_synthesis_selection() -> void:
+    if selected_synthesis_id == "":
+        return
+    synthesis_info_popup.hide()
+    _start_synthesis(selected_synthesis_id)
 
 
 func _build_audio_popup() -> void:
@@ -1433,34 +1500,15 @@ func _refresh_economy() -> void:
         var recipe: Dictionary = economy.RECIPES[id]
         if not economy.is_species_unlocked(id):
             var unlock_text := "Discover Vhor'Keth" if id == "omm_raal" else "Discover Omm'Raal"
-            button.text = "%s  %s\nLOCKED  •  %s" % [{"vhor_keth":"◈","omm_raal":"✧","thul_vess":"✹"}[id], recipe["name"], unlock_text]
-            button.tooltip_text = "Discover %s to unlock this synthesis." % unlock_text
+            button.text = str(recipe["name"])
+            button.tooltip_text = "Discover %s to unlock this specimen." % unlock_text
             button.disabled = true
             continue
-        var needs: Dictionary = recipe["needs"]
-        var ingredients: Array[String] = []
-        for reagent in needs:
-            ingredients.append("%s %d/%d" % [economy.REAGENTS[reagent]["name"], int(economy.inventory[reagent]), int(needs[reagent])])
-        var sacrifice_text := "SACRIFICE: NONE"
-        var requirements: Dictionary = economy.summon_requirements(id)
-        if not requirements.is_empty():
-            var sacrifice_parts: Array[String] = []
-            for species_id in requirements:
-                sacrifice_parts.append("%d %s (%d available)" % [
-                    int(requirements[species_id]),
-                    economy.RECIPES[species_id]["name"],
-                    economy.eligible_specimen_count(species_id)
-                ])
-            sacrifice_text = "SACRIFICE: " + ", ".join(sacrifice_parts)
-        button.text = "%s  %s\n%s\n%s  •  %ds  •  POWER %d" % [
-            {"vhor_keth":"◈","omm_raal":"✧","thul_vess":"✹"}[id],
-            recipe["name"], ", ".join(ingredients), sacrifice_text, int(recipe["seconds"]), int(recipe["power"])
-        ]
+        button.text = str(recipe["name"])
+        button.disabled = false
         var synthesis_active: bool = economy.synthesis_id == str(id) and economy.synthesis_id != ""
-        var synthesis_busy: bool = economy.synthesis_id != ""
-        button.disabled = synthesis_busy or not economy.can_prepare_synthesis(id)
         _set_button_activity_glow(button, species_colors_for_id(str(id)), synthesis_active)
-        button.tooltip_text = "Select the exact specimen(s) to sacrifice before synthesis. Base power %d • %.0fs" % [int(recipe["power"]), economy.synthesis_duration(id)]
+        button.tooltip_text = "Select to inspect ingredients, sacrifice and synthesis time."
 
     _refresh_machine_states()
 
