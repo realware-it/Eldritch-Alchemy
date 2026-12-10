@@ -185,7 +185,9 @@ func _fit_background() -> void:
     var scale_y := visible_world_size.y / float(LAB_BACKGROUND.get_height())
     var uniform_scale := maxf(scale_x, scale_y)
     background_sprite.scale = Vector2.ONE * uniform_scale
-    background_sprite.position = visible_world_size * 0.5
+    # The laboratory Camera2D is centered at world origin (0, 0).
+    # Keep the background centered on that same origin.
+    background_sprite.position = Vector2.ZERO
 
 
 func set_room_background(path: String) -> void:
