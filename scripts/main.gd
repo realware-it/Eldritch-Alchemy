@@ -538,14 +538,12 @@ func _build_ui() -> void:
     species_list.add_theme_constant_override("separation", 6)
     species_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     detail.add_child(species_list)
-    var species_icons := {"vhor_keth":"◈", "omm_raal":"✧", "thul_vess":"✹"}
     var species_colors := {"vhor_keth":Color("69d9c8"), "omm_raal":Color("b58bea"), "thul_vess":Color("e47783")}
     for id in ["vhor_keth","omm_raal","thul_vess"]:
         var recipe: Dictionary = economy.RECIPES[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 86)
-        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        button.size_flags_stretch_ratio = 1.0
+        button.custom_minimum_size = Vector2(88, 86)
+        button.size_flags_horizontal = Control.SIZE_FILL
         button.text = str(recipe["name"])
         button.tooltip_text = "Select to view summon requirements and specimen details."
         button.alignment = HORIZONTAL_ALIGNMENT_CENTER
