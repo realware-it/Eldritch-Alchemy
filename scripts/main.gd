@@ -27,7 +27,7 @@ var music_tracks: Array[String] = [
     "res://assets/music/eldritch_lab.mp3"
 ]
 var music_track_index := -1
-var music_muted := false
+var music_muted := true
 var music_button: Button
 var sfx_manager: Node
 var audio_popup: PopupPanel
@@ -388,8 +388,7 @@ func _build_ui() -> void:
     var center := Control.new()
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    center.size_flags_stretch_ratio = 1.45
-    center.custom_minimum_size.y = 320
+    center.size_flags_stretch_ratio = 1.8
     center.clip_contents = true
     content.add_child(center)
     viewport_area = Control.new()
@@ -404,7 +403,7 @@ func _build_ui() -> void:
     sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
     viewport_area.add_child(sub)
     var vp := SubViewport.new()
-    vp.transparent_bg = false
+    vp.transparent_bg = true
     vp.size = Vector2i(720,440)
     vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     vp.gui_disable_input = true
@@ -412,23 +411,23 @@ func _build_ui() -> void:
 
     var overlay_controls := HBoxContainer.new()
     overlay_controls.name = "GameOverlayControls"
-    overlay_controls.add_theme_constant_override("separation", 8)
+    overlay_controls.add_theme_constant_override("separation", 6)
     overlay_controls.alignment = BoxContainer.ALIGNMENT_END
     overlay_controls.anchor_left = 1.0
     overlay_controls.anchor_top = 1.0
     overlay_controls.anchor_right = 1.0
     overlay_controls.anchor_bottom = 1.0
-    overlay_controls.offset_left = -102.0
-    overlay_controls.offset_top = -54.0
-    overlay_controls.offset_right = -12.0
-    overlay_controls.offset_bottom = -12.0
-    overlay_controls.z_index = 20
-    center.add_child(overlay_controls)
+    overlay_controls.offset_left = -88.0
+    overlay_controls.offset_top = -48.0
+    overlay_controls.offset_right = -8.0
+    overlay_controls.offset_bottom = -8.0
+    overlay_controls.z_index = 30
+    viewport_area.add_child(overlay_controls)
 
     music_button = Button.new()
     music_button.text = "♫"
     music_button.tooltip_text = "Open audio settings"
-    music_button.custom_minimum_size = Vector2(42, 42)
+    music_button.custom_minimum_size = Vector2(36, 36)
     music_button.add_theme_font_size_override("font_size", 20)
     music_button.pressed.connect(_open_audio_settings)
     _style_round_overlay_button(music_button, Color("62e6a0"), Color("174d39"))
@@ -437,7 +436,7 @@ func _build_ui() -> void:
     dev_mode_button = Button.new()
     dev_mode_button.text = "D"
     dev_mode_button.tooltip_text = "Show developer tools"
-    dev_mode_button.custom_minimum_size = Vector2(42, 42)
+    dev_mode_button.custom_minimum_size = Vector2(36, 36)
     dev_mode_button.add_theme_font_size_override("font_size", 17)
     dev_mode_button.pressed.connect(_toggle_dev_mode)
     _style_round_overlay_button(dev_mode_button, Color("ff526d"), Color("641d31"))
@@ -478,6 +477,9 @@ func _build_ui() -> void:
     reactor_controls.append(rate_label)
     upgrade_button = Button.new()
     upgrade_button.custom_minimum_size.y = 58
+    upgrade_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    upgrade_button.add_theme_font_size_override("font_size", 17)
+    _style_choice_button(upgrade_button, Color("39d9c3"))
     upgrade_button.pressed.connect(_buy_upgrade)
     detail.add_child(upgrade_button)
     reactor_controls.append(upgrade_button)
@@ -1174,7 +1176,7 @@ func _build_audio_popup() -> void:
 
     var music_enabled := CheckButton.new()
     music_enabled.text = "Music enabled"
-    music_enabled.button_pressed = true
+    music_enabled.button_pressed = not music_muted
     music_enabled.toggled.connect(_set_music_enabled)
     panel.add_child(music_enabled)
     music_enabled_button = music_enabled
@@ -1215,6 +1217,7 @@ func _set_music_volume(value: float) -> void:
 
 
 func _set_music_enabled(enabled: bool) -> void:
+    music_muted = not enabled
     if music_player == null:
         return
     if enabled:
@@ -1240,6 +1243,8 @@ func _set_sfx_enabled(enabled: bool) -> void:
 
 func _toggle_music() -> void:
     music_muted = not music_muted
+    if music_enabled_button != null and is_instance_valid(music_enabled_button):
+        music_enabled_button.button_pressed = not music_muted
     if music_muted:
         music_player.stop()
         music_button.text = "♫ OFF"
