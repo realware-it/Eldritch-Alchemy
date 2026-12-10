@@ -36,6 +36,7 @@ var music_volume_slider: HSlider
 var sfx_volume_slider: HSlider
 var sfx_enabled_button: CheckButton
 var music_enabled_button: CheckButton
+var display_font: Font
 
 var viewport_area: Control
 var world: Node2D
@@ -112,6 +113,7 @@ func _ready() -> void:
     _load_art_assets()
     _load_machine_layout()
     economy.load_game()
+    _setup_ui_theme()
     _build_ui()
     _setup_music()
     _setup_sfx()
@@ -158,6 +160,19 @@ func _load_png_texture_scaled(path: String, max_dimension: int) -> Texture2D:
     return ImageTexture.create_from_image(image)
 
 
+func _setup_ui_theme() -> void:
+    # Serif headings with a clean sans-serif body; system fallbacks avoid external font dependencies.
+    var body_font := SystemFont.new()
+    body_font.font_names = PackedStringArray(["Trebuchet MS", "Segoe UI", "Arial", "DejaVu Sans"])
+    var heading_font := SystemFont.new()
+    heading_font.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "Times New Roman"])
+    display_font = heading_font
+    var ui_theme := Theme.new()
+    ui_theme.default_font = body_font
+    ui_theme.default_font_size = 16
+    theme = ui_theme
+
+
 func _build_ui() -> void:
     var background := ColorRect.new()
     background.color = BG
@@ -168,14 +183,14 @@ func _build_ui() -> void:
     root.add_theme_constant_override("separation", 0)
     add_child(root)
     var header := PanelContainer.new()
-    header.custom_minimum_size.y = 46
+    header.custom_minimum_size.y = 54
     header.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
     _style(header, PANEL, 6)
     root.add_child(header)
 
     # Five-second tick bar: slightly taller, with a readable live counter centered inside.
     var tick_frame := PanelContainer.new()
-    tick_frame.custom_minimum_size = Vector2(0, 34)
+    tick_frame.custom_minimum_size = Vector2(0, 38)
     var tick_frame_style := StyleBoxFlat.new()
     tick_frame_style.bg_color = Color("21151f")
     tick_frame_style.border_color = Color("b34d70")
@@ -186,7 +201,7 @@ func _build_ui() -> void:
     root.add_child(tick_frame)
 
     var tick_display := Control.new()
-    tick_display.custom_minimum_size = Vector2(0, 26)
+    tick_display.custom_minimum_size = Vector2(0, 30)
     tick_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
     tick_frame.add_child(tick_display)
 
@@ -212,7 +227,7 @@ func _build_ui() -> void:
     tick_counter_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     tick_counter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     tick_counter_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    tick_counter_label.add_theme_font_size_override("font_size", 14)
+    tick_counter_label.add_theme_font_size_override("font_size", 15)
     tick_counter_label.add_theme_color_override("font_color", Color("fff0f4"))
     tick_counter_label.add_theme_color_override("font_outline_color", Color("25101a"))
     tick_counter_label.add_theme_constant_override("outline_size", 4)
@@ -222,40 +237,48 @@ func _build_ui() -> void:
     var header_row := HBoxContainer.new()
     header_row.add_theme_constant_override("separation", 8)
     header.add_child(header_row)
-    var brand := _add_text(header_row,"ELDRITCH ALCHEMY",15,GOLD,true)
+    var brand := _add_text(header_row,"ELDRITCH ALCHEMY",18,GOLD,true)
     brand.autowrap_mode = TextServer.AUTOWRAP_OFF
     brand.clip_text = true
     brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    room_name_label = _add_text(header_row,"REACTOR",12,GREEN,true)
+    room_name_label = _add_text(header_row,"REACTOR",15,GREEN,true)
     room_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     room_name_label.custom_minimum_size.x = 105
-    essence_label = _add_text(header_row,"0 ESS",14,GREEN,true)
+    essence_label = _add_text(header_row,"0 ESS",17,GREEN,true)
     essence_label.autowrap_mode = TextServer.AUTOWRAP_OFF
     essence_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     essence_label.custom_minimum_size.x = 82
 
+    var room_nav_frame := PanelContainer.new()
+    room_nav_frame.custom_minimum_size.y = 64
+    _style(room_nav_frame, Color("151923"), 7)
+    root.add_child(room_nav_frame)
     var room_nav := HBoxContainer.new()
-    room_nav.add_theme_constant_override("separation", 7)
-    root.add_child(room_nav)
+    room_nav.add_theme_constant_override("separation", 8)
+    room_nav_frame.add_child(room_nav)
     for room_index in range(ROOMS.size()):
         var room_button := Button.new()
         room_button.text = ["REACTOR", "SYNTH", "SUMMON", "WORKSHOP"][room_index]
         room_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        room_button.custom_minimum_size.y = 52
+        room_button.custom_minimum_size.y = 58
         var room_accents := [Color("39d9c3"), Color("b58bea"), Color("e47783"), Color("d6a86f")]
         _style_choice_button(room_button, room_accents[room_index])
         room_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-        room_button.add_theme_font_size_override("font_size", 12)
+        room_button.add_theme_font_size_override("font_size", 15)
         room_button.pressed.connect(_set_room.bind(room_index))
         room_nav.add_child(room_button)
 
+    var utility_frame := PanelContainer.new()
+    utility_frame.custom_minimum_size.y = 54
+    _style(utility_frame, Color("111722"), 6)
+    root.add_child(utility_frame)
     var utility_nav := HBoxContainer.new()
-    utility_nav.add_theme_constant_override("separation", 7)
-    root.add_child(utility_nav)
+    utility_nav.add_theme_constant_override("separation", 8)
+    utility_frame.add_child(utility_nav)
     music_button = Button.new()
     music_button.text = "♫"
     music_button.tooltip_text = "Open audio settings"
-    music_button.custom_minimum_size = Vector2(50, 46)
+    music_button.custom_minimum_size = Vector2(58, 50)
     _style_choice_button(music_button, Color("69d9c8"))
     music_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
     music_button.add_theme_font_size_override("font_size", 18)
@@ -265,7 +288,7 @@ func _build_ui() -> void:
     dev_mode_button = Button.new()
     dev_mode_button.text = "DEV"
     dev_mode_button.tooltip_text = "Show developer tools"
-    dev_mode_button.custom_minimum_size = Vector2(72, 46)
+    dev_mode_button.custom_minimum_size = Vector2(82, 50)
     _style_choice_button(dev_mode_button, Color("ff526d"))
     _style_dev_button(dev_mode_button)
     dev_mode_button.add_theme_color_override("font_color", Color("fff0f0"))
@@ -388,14 +411,14 @@ func _build_ui() -> void:
 
     var content := VBoxContainer.new()
     content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    content.add_theme_constant_override("separation", 0)
+    content.add_theme_constant_override("separation", 6)
     root.add_child(content)
     var center := PanelContainer.new()
     center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    center.size_flags_stretch_ratio = 1.35
-    center.custom_minimum_size.y = 290
-    _style(center,Color("171b25"), 2)
+    center.size_flags_stretch_ratio = 1.45
+    center.custom_minimum_size.y = 320
+    _style(center,Color("0d141d"), 4)
     content.add_child(center)
     viewport_area = Control.new()
     viewport_area.clip_contents = true
@@ -426,7 +449,7 @@ func _build_ui() -> void:
     world.call("set_machines",machines)
     var caption := Label.new()
     caption.text = "DRAG MACHINES TO REPOSITION  •  SELECT"
-    caption.add_theme_font_size_override("font_size",12)
+    caption.add_theme_font_size_override("font_size",14)
     caption.add_theme_color_override("font_color",GOLD)
     caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -441,17 +464,17 @@ func _build_ui() -> void:
         var button := Button.new()
         button.text = {"Reactor":"R","Extractor":"F","Tank":"S","Grimoire":"G"}[id]
         button.tooltip_text = {"Reactor":"Primordial Reactor","Extractor":"Essence Refinery","Tank":"Synthesis Chamber","Grimoire":"Eldritch Grimoire Abstractor"}[id]
-        button.custom_minimum_size = Vector2(42,42)
+        button.custom_minimum_size = Vector2(48,48)
         _style_choice_button(button, {"Reactor":Color("39d9c3"), "Extractor":Color("a6ff67"), "Tank":Color("c68aff"), "Grimoire":Color("ff668f")}[id])
         button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-        button.add_theme_font_size_override("font_size", 12)
+        button.add_theme_font_size_override("font_size", 15)
         button.pressed.connect(_choose.bind(id))
         shortcuts.add_child(button)
     var sidebar := PanelContainer.new()
     sidebar.custom_minimum_size.y = 0
     sidebar.size_flags_vertical = Control.SIZE_EXPAND_FILL
     sidebar.size_flags_stretch_ratio = 1.0
-    _style(sidebar,PANEL, 6)
+    _style(sidebar,Color("151923"), 12)
     content.add_child(sidebar)
     var scroller := ScrollContainer.new()
     scroller.custom_minimum_size.y = 0
@@ -462,17 +485,17 @@ func _build_ui() -> void:
     sidebar.add_child(scroller)
     detail = VBoxContainer.new()
     detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    detail.add_theme_constant_override("separation",4)
+    detail.add_theme_constant_override("separation",8)
     scroller.add_child(detail)
-    title_label = _add_text(detail,"",17,GOLD,true)
-    info_label = _add_text(detail,"",12,Color("c8bdcb"))
+    title_label = _add_text(detail,"",20,GOLD,true)
+    info_label = _add_text(detail,"",15,Color("d4cbd9"))
 
-    level_label = _add_text(detail,"REACTOR LV. 1",15,GOLD,true)
+    level_label = _add_text(detail,"REACTOR LV. 1",18,GOLD,true)
     reactor_controls.append(level_label)
-    rate_label = _add_text(detail,"PRODUCTION  5.0 / SEC",15,GREEN,true)
+    rate_label = _add_text(detail,"PRODUCTION  5.0 / SEC",18,GREEN,true)
     reactor_controls.append(rate_label)
     upgrade_button = Button.new()
-    upgrade_button.custom_minimum_size.y = 48
+    upgrade_button.custom_minimum_size.y = 58
     upgrade_button.pressed.connect(_buy_upgrade)
     detail.add_child(upgrade_button)
     reactor_controls.append(upgrade_button)
@@ -480,12 +503,12 @@ func _build_ui() -> void:
     reactor_controls.append(offline_label)
     if economy.offline_earned > 0.0:
         offline_label.text = "OFFLINE BONUS: +%s essence" % _format_number(economy.offline_earned)
-    refining_label = _add_text(detail,"REFINERY READY",13,GREEN,true)
+    refining_label = _add_text(detail,"REFINERY READY",16,GREEN,true)
     refinery_controls.append(refining_label)
     refining_progress = _create_progress_bar(Color("c83d58"))
     detail.add_child(refining_progress)
     refinery_controls.append(refining_progress)
-    reagent_inventory_label = _add_text(detail, "REAGENTS  •  ICHOR 0  |  SALTS 0", 11, Color("b6a4c6"))
+    reagent_inventory_label = _add_text(detail, "REAGENTS  •  ICHOR 0  |  SALTS 0", 14, Color("c9bed5"))
     refinery_controls.append(reagent_inventory_label)
     var reagent_list := HBoxContainer.new()
     reagent_list.add_theme_constant_override("separation", 4)
@@ -496,14 +519,14 @@ func _build_ui() -> void:
     for id in ["void_ichor","sepulchral_salts","astral_residue"]:
         var recipe: Dictionary = economy.REAGENTS[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 90)
+        button.custom_minimum_size = Vector2(0, 104)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         button.size_flags_stretch_ratio = 1.0
         button.alignment = HORIZONTAL_ALIGNMENT_CENTER
         button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.expand_icon = false
         button.icon = reagent_textures.get(id) as Texture2D
-        button.add_theme_font_size_override("font_size", 12)
+        button.add_theme_font_size_override("font_size", 15)
         var short_name: String = _reagent_short_name(str(id))
         button.text = "%s\n0 • %d ESS" % [short_name, int(recipe["cost"])]
         button.tooltip_text = "%s • %ds to refine" % [recipe["name"], int(recipe["seconds"])]
@@ -512,11 +535,11 @@ func _build_ui() -> void:
         reagent_list.add_child(button)
         refining_buttons[id] = button
         refinery_controls.append(button)
-    reagent_detail_label = _add_text(detail, "SELECT A REAGENT TO VIEW ITS PROPERTIES.", 13, Color("d7c6e8"), true)
+    reagent_detail_label = _add_text(detail, "SELECT A REAGENT TO VIEW ITS PROPERTIES.", 15, Color("e1d7ec"), true)
     reagent_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     refinery_controls.append(reagent_detail_label)
     _update_reagent_detail(selected_reagent_id)
-    synthesis_label = _add_text(detail,"SYNTHESIS READY",13,GREEN,true)
+    synthesis_label = _add_text(detail,"SYNTHESIS READY",16,GREEN,true)
     synthesis_controls.append(synthesis_label)
     synthesis_progress = _create_progress_bar(Color("b58ad9"))
     detail.add_child(synthesis_progress)
@@ -529,7 +552,7 @@ func _build_ui() -> void:
     for id in ["vhor_keth","omm_raal","thul_vess"]:
         var recipe: Dictionary = economy.RECIPES[id]
         var button := Button.new()
-        button.custom_minimum_size = Vector2(0, 78)
+        button.custom_minimum_size = Vector2(0, 94)
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         var needs_text := []
         for reagent_id in recipe["needs"]:
@@ -541,7 +564,7 @@ func _build_ui() -> void:
         species_list.add_child(button)
         synthesis_buttons[id] = button
         synthesis_controls.append(button)
-    collection_label = _add_text(detail,"SPECIMENS: 0",13,GOLD,true)
+    collection_label = _add_text(detail,"SPECIMENS: 0",16,GOLD,true)
     synthesis_controls.append(collection_label)
     # Instantiate the custom script directly so the book methods/signals are present.
     bestiary_panel = BESTIARY_SCRIPT.new() as PanelContainer
@@ -574,10 +597,10 @@ func _build_ui() -> void:
     codex_bar.text = "✦   OPEN CODEX   •   BESTIARY & COLLECTION   ✦"
     codex_bar.tooltip_text = "Open the Bestiary, specimen collection and resonance slots"
     codex_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    codex_bar.custom_minimum_size = Vector2(0, 66)
+    codex_bar.custom_minimum_size = Vector2(0, 76)
     codex_bar.alignment = HORIZONTAL_ALIGNMENT_CENTER
     _style_choice_button(codex_bar, Color("b58bea"))
-    codex_bar.add_theme_font_size_override("font_size", 16)
+    codex_bar.add_theme_font_size_override("font_size", 18)
     codex_bar.pressed.connect(_open_bestiary)
     root.add_child(codex_bar)
 
