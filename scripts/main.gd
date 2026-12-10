@@ -268,34 +268,7 @@ func _build_ui() -> void:
         room_button.pressed.connect(_set_room.bind(room_index))
         room_nav.add_child(room_button)
 
-    var utility_frame := PanelContainer.new()
-    utility_frame.custom_minimum_size.y = 54
-    _style(utility_frame, Color("151923"), 7)
-    root.add_child(utility_frame)
-    var utility_nav := HBoxContainer.new()
-    utility_nav.add_theme_constant_override("separation", 8)
-    utility_frame.add_child(utility_nav)
-    music_button = Button.new()
-    music_button.text = "♫"
-    music_button.tooltip_text = "Open audio settings"
-    music_button.custom_minimum_size = Vector2(58, 50)
-    _style_choice_button(music_button, Color("69d9c8"))
-    music_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-    music_button.add_theme_font_size_override("font_size", 18)
-    music_button.pressed.connect(_open_audio_settings)
-    utility_nav.add_child(music_button)
-
-    dev_mode_button = Button.new()
-    dev_mode_button.text = "DEV"
-    dev_mode_button.tooltip_text = "Show developer tools"
-    dev_mode_button.custom_minimum_size = Vector2(82, 50)
-    _style_choice_button(dev_mode_button, Color("ff526d"))
-    _style_dev_button(dev_mode_button)
-    dev_mode_button.add_theme_color_override("font_color", Color("fff0f0"))
-    dev_mode_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-    dev_mode_button.add_theme_font_size_override("font_size", 12)
-    dev_mode_button.pressed.connect(_toggle_dev_mode)
-    utility_nav.add_child(dev_mode_button)
+    # DEV and audio controls are placed as small circular overlays on the game artwork.
 
     dev_panel = HBoxContainer.new()
     dev_panel.visible = false
@@ -421,9 +394,8 @@ func _build_ui() -> void:
     center.clip_contents = true
     content.add_child(center)
     viewport_area = Control.new()
+    viewport_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     viewport_area.clip_contents = true
-    viewport_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    viewport_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
     viewport_area.mouse_filter = Control.MOUSE_FILTER_STOP
     viewport_area.gui_input.connect(_handle_canvas_input)
     center.add_child(viewport_area)
@@ -438,6 +410,40 @@ func _build_ui() -> void:
     vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     vp.gui_disable_input = true
     sub.add_child(vp)
+
+    var overlay_controls := HBoxContainer.new()
+    overlay_controls.name = "GameOverlayControls"
+    overlay_controls.add_theme_constant_override("separation", 8)
+    overlay_controls.alignment = BoxContainer.ALIGNMENT_END
+    overlay_controls.anchor_left = 1.0
+    overlay_controls.anchor_top = 1.0
+    overlay_controls.anchor_right = 1.0
+    overlay_controls.anchor_bottom = 1.0
+    overlay_controls.offset_left = -102.0
+    overlay_controls.offset_top = -54.0
+    overlay_controls.offset_right = -12.0
+    overlay_controls.offset_bottom = -12.0
+    overlay_controls.z_index = 20
+    center.add_child(overlay_controls)
+
+    music_button = Button.new()
+    music_button.text = "♫"
+    music_button.tooltip_text = "Open audio settings"
+    music_button.custom_minimum_size = Vector2(42, 42)
+    music_button.add_theme_font_size_override("font_size", 20)
+    music_button.pressed.connect(_open_audio_settings)
+    _style_round_overlay_button(music_button, Color("62e6a0"), Color("174d39"))
+    overlay_controls.add_child(music_button)
+
+    dev_mode_button = Button.new()
+    dev_mode_button.text = "D"
+    dev_mode_button.tooltip_text = "Show developer tools"
+    dev_mode_button.custom_minimum_size = Vector2(42, 42)
+    dev_mode_button.add_theme_font_size_override("font_size", 17)
+    dev_mode_button.pressed.connect(_toggle_dev_mode)
+    _style_round_overlay_button(dev_mode_button, Color("ff526d"), Color("641d31"))
+    overlay_controls.add_child(dev_mode_button)
+
     world = Node2D.new()
     world.set_script(load("res://scripts/laboratory.gd"))
     vp.add_child(world)
@@ -835,6 +841,33 @@ func _style_dev_button(button: Button) -> void:
     button.add_theme_stylebox_override("pressed", pressed)
     button.add_theme_stylebox_override("disabled", disabled)
     button.set_meta("default_disabled_style", disabled.duplicate())
+
+
+func _style_round_overlay_button(button: Button, accent: Color, fill: Color) -> void:
+    button.focus_mode = Control.FOCUS_NONE
+    button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    button.add_theme_color_override("font_color", Color.WHITE)
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_color_override("font_pressed_color", Color.WHITE)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = fill
+    normal.border_color = accent
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(24)
+    normal.set_content_margin_all(0)
+    normal.shadow_color = Color(accent.r, accent.g, accent.b, 0.5)
+    normal.shadow_size = 7
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = fill.lightened(0.18)
+    hover.border_color = accent.lightened(0.2)
+    hover.shadow_size = 11
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = fill.darkened(0.2)
+    pressed.shadow_size = 2
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
 func _set_button_activity_glow(button: Button, accent: Color, active: bool) -> void:
