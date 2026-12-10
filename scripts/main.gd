@@ -287,6 +287,7 @@ func _build_ui() -> void:
     dev_tools_popup = PopupPanel.new()
     dev_tools_popup.name = "DeveloperToolbox"
     dev_tools_popup.size = Vector2i(440, 640)
+    _style_transparent_popup(dev_tools_popup, Color("ff526d"))
     var dev_tools_scroll := ScrollContainer.new()
     dev_tools_scroll.custom_minimum_size = Vector2(420, 620)
     dev_tools_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -412,14 +413,14 @@ func _build_ui() -> void:
     var overlay_controls := HBoxContainer.new()
     overlay_controls.name = "GameOverlayControls"
     overlay_controls.add_theme_constant_override("separation", 6)
-    overlay_controls.alignment = BoxContainer.ALIGNMENT_END
-    overlay_controls.anchor_left = 1.0
+    overlay_controls.alignment = BoxContainer.ALIGNMENT_BEGIN
+    overlay_controls.anchor_left = 0.0
     overlay_controls.anchor_top = 1.0
-    overlay_controls.anchor_right = 1.0
+    overlay_controls.anchor_right = 0.0
     overlay_controls.anchor_bottom = 1.0
-    overlay_controls.offset_left = -88.0
+    overlay_controls.offset_left = 8.0
     overlay_controls.offset_top = -48.0
-    overlay_controls.offset_right = -8.0
+    overlay_controls.offset_right = 88.0
     overlay_controls.offset_bottom = -8.0
     overlay_controls.z_index = 30
     viewport_area.add_child(overlay_controls)
@@ -1166,6 +1167,7 @@ func play_sfx(event_name: String) -> void:
 func _build_audio_popup() -> void:
     audio_popup = PopupPanel.new()
     audio_popup.name = "AudioSettings"
+    _style_transparent_popup(audio_popup, Color("62e6a0"))
     var panel := VBoxContainer.new()
     panel.custom_minimum_size = Vector2(230, 150)
     panel.add_theme_constant_override("separation", 7)
@@ -1204,6 +1206,18 @@ func _build_audio_popup() -> void:
     sfx_enabled_button.toggled.connect(_set_sfx_enabled)
     panel.add_child(sfx_enabled_button)
     add_child(audio_popup)
+
+
+func _style_transparent_popup(popup: PopupPanel, accent: Color) -> void:
+    var surface := StyleBoxFlat.new()
+    surface.bg_color = Color(0.025, 0.035, 0.055, 0.82)
+    surface.border_color = Color(accent.r, accent.g, accent.b, 0.82)
+    surface.set_border_width_all(1)
+    surface.set_corner_radius_all(12)
+    surface.set_content_margin_all(12)
+    surface.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
+    surface.shadow_size = 12
+    popup.add_theme_stylebox_override("panel", surface)
 
 
 func _open_audio_settings() -> void:
@@ -1621,8 +1635,11 @@ func _dev_test_machine(machine_id: String) -> void:
 
 func _toggle_dev_mode() -> void:
     play_sfx("click")
-    dev_panel.visible = not dev_panel.visible
-    dev_mode_button.text = "DEV ON" if dev_panel.visible else "DEV MODE"
+    if dev_tools_popup != null and is_instance_valid(dev_tools_popup) and dev_tools_popup.is_inside_tree():
+        if dev_tools_popup.visible:
+            dev_tools_popup.hide()
+        else:
+            dev_tools_popup.popup_centered()
 
 
 func _request_game_reset() -> void:
