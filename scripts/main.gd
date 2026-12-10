@@ -326,18 +326,6 @@ func _build_ui() -> void:
             var short_rarity: String = str({"Common":"C", "Uncommon":"U", "Rare":"R", "Legendary":"L"}[rarity_name])
             _add_dev_tool_button(preview_row, "%s %s" % [species_names[species_id], short_rarity], _dev_preview_specimen.bind(species_id, rarity_name))
     dev_tools_content.add_child(HSeparator.new())
-    _add_text(dev_tools_content, "MACHINE EFFECTS & PARTICLES", 13, Color("e47783"), true)
-    var machine_row := HBoxContainer.new()
-    machine_row.add_theme_constant_override("separation", 4)
-    dev_tools_content.add_child(machine_row)
-    _add_dev_tool_button(machine_row, "REACTOR", _dev_test_machine.bind("Reactor"))
-    _add_dev_tool_button(machine_row, "REFINERY", _dev_test_machine.bind("Extractor"))
-    var machine_row_two := HBoxContainer.new()
-    machine_row_two.add_theme_constant_override("separation", 4)
-    dev_tools_content.add_child(machine_row_two)
-    _add_dev_tool_button(machine_row_two, "CHAMBER", _dev_test_machine.bind("Tank"))
-    _add_dev_tool_button(machine_row_two, "GRIMOIRE", _dev_test_machine.bind("Grimoire"))
-    dev_tools_content.add_child(HSeparator.new())
     _add_text(dev_tools_content, "MACHINE PLACEMENT", 13, Color("69d9c8"), true)
     _add_text(dev_tools_content, "REACTOR POSITION • WORLD COORDINATES", 13, Color("69d9c8"), true)
     var coordinate_row := HBoxContainer.new()
@@ -1663,20 +1651,6 @@ func _dev_preview_specimen(species_id: String, rarity: String) -> void:
 
 func _dev_test_sound(event_name: String) -> void:
     play_sfx(event_name)
-
-
-func _dev_test_machine(machine_id: String) -> void:
-    var colors := {
-        "Reactor": Color("39ffe2"),
-        "Extractor": Color("a6ff67"),
-        "Tank": Color("c68aff"),
-        "Grimoire": Color("ff668f")
-    }
-    if world == null:
-        return
-    _choose(machine_id)
-    world.call("test_machine_effect", machine_id, colors.get(machine_id, Color.WHITE))
-    _show_feedback("%s EFFECT TEST" % machine_id.to_upper(), colors.get(machine_id, GOLD))
 
 
 func _toggle_dev_mode() -> void:
