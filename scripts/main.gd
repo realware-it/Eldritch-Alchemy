@@ -141,21 +141,20 @@ func _load_art_assets() -> void:
 
 
 func _load_png_texture(path: String) -> Texture2D:
-    var texture := ResourceLoader.load(path) as Texture2D
-    if texture == null:
-        push_warning("Unable to load imported texture asset: " + path)
-    return texture
+    # Load the source PNG directly. This also works on a fresh checkout before
+    # Godot has generated its .godot/imported cache for the project.
+    var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+    if image == null or image.is_empty():
+        push_warning("Unable to load PNG texture asset: " + path)
+        return null
+    return ImageTexture.create_from_image(image)
 
 
 func _load_png_texture_scaled(path: String, max_dimension: int) -> Texture2D:
-    var source_texture := ResourceLoader.load(path) as Texture2D
-    if source_texture == null:
-        push_warning("Unable to load imported texture asset: " + path)
-        return null
-    var image := source_texture.get_image()
+    var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
     if image == null or image.is_empty():
-        push_warning("Unable to read texture image data: " + path)
-        return source_texture
+        push_warning("Unable to load PNG texture asset: " + path)
+        return null
     var scale_factor := float(max_dimension) / float(maxi(image.get_width(), image.get_height()))
     var target_size := Vector2i(
         maxi(1, roundi(image.get_width() * scale_factor)),
@@ -575,23 +574,28 @@ func _build_ui() -> void:
 
     var codex_margin := MarginContainer.new()
     codex_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    codex_margin.add_theme_constant_override("margin_left", 14)
-    codex_margin.add_theme_constant_override("margin_right", 14)
-    codex_margin.add_theme_constant_override("margin_top", 8)
-    codex_margin.add_theme_constant_override("margin_bottom", 18)
+    codex_margin.add_theme_constant_override("margin_left", 12)
+    codex_margin.add_theme_constant_override("margin_right", 12)
+    codex_margin.add_theme_constant_override("margin_top", 10)
+    codex_margin.add_theme_constant_override("margin_bottom", 22)
     root.add_child(codex_margin)
+
+    var codex_center := CenterContainer.new()
+    codex_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    codex_margin.add_child(codex_center)
 
     var codex_bar := Button.new()
     codex_bar.name = "CodexBottomBar"
     codex_bar.text = "✦   OPEN CODEX   ✦"
     codex_bar.tooltip_text = "Open the Bestiary and specimen collection"
-    codex_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    codex_bar.custom_minimum_size = Vector2(0, 68)
+    codex_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    codex_bar.custom_minimum_size = Vector2(320, 62)
     codex_bar.alignment = HORIZONTAL_ALIGNMENT_CENTER
     _style_choice_button(codex_bar, Color("b58bea"))
-    codex_bar.add_theme_font_size_override("font_size", 19)
+    codex_bar.add_theme_font_size_override("font_size", 18)
+    codex_bar.add_theme_constant_override("h_separation", 10)
     codex_bar.pressed.connect(_open_bestiary)
-    codex_margin.add_child(codex_bar)
+    codex_center.add_child(codex_bar)
 
 
 func _build_discovery_overlay() -> void:
@@ -1529,7 +1533,7 @@ func _refresh_machine_states() -> void:
         return
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
     world.call("set_reactor_life", true)
-    var chamber_active: bool = bool(economy.refining_id != "" or economy.synthesis_id != "")
+    var chamber_active: bool = (str(economy.refining_id) != "") or (str(economy.synthesis_id) != "")
     var chamber_color := Color("d64b68") if economy.refining_id != "" else Color("b47ae8")
     world.call("set_machine_activity", "SynthesisChamber", chamber_active, chamber_color, float(machine_completion_flash.get("SynthesisChamber", 0.0)))
     world.call("set_machine_activity", "Summoner", false, Color("ff668f"), 0.0)
