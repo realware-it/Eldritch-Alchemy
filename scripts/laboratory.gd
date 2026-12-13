@@ -134,6 +134,7 @@ func set_machines(value:Array) -> void:
         add_child(sprite)
         sprite_nodes[kind] = sprite
     _setup_reactor_effects()
+    _refresh_selection_glow()
     queue_redraw()
 
 
@@ -155,6 +156,36 @@ func move_machine(kind: String, new_position: Vector2) -> void:
 
 func select_machine(value:String) -> void:
     selected = value
+    _refresh_selection_glow()
+
+
+func _machine_glow_color(kind: String) -> Color:
+    match kind:
+        "Reactor":
+            return Color("42ff9b")
+        "SynthesisChamber":
+            return Color("ff477e")
+        "Summoner":
+            return Color("b66bff")
+    return Color("ffffff")
+
+
+func _refresh_selection_glow() -> void:
+    for kind_variant in sprite_nodes.keys():
+        var kind := str(kind_variant)
+        var sprite: Sprite2D = sprite_nodes[kind]
+        if kind != selected:
+            sprite.material = null
+            continue
+        var glow_shader := Shader.new()
+        glow_shader.code = "shader_type canvas_item;\nrender_mode unshaded;\nuniform vec4 outline_color : source_color = vec4(0.3, 1.0, 0.6, 1.0);\nuniform float outline_width = 9.0;\nuniform float outer_width = 17.0;\nfloat alpha_at(vec2 uv) { return texture(TEXTURE, uv).a; }\nvoid fragment() {\n    vec4 texel = texture(TEXTURE, UV) * COLOR;\n    vec2 step_uv = TEXTURE_PIXEL_SIZE;\n    float inner_alpha = 0.0;\n    float outer_alpha = 0.0;\n    for (int i = 0; i < 16; i++) {\n        float angle = 6.2831853 * float(i) / 16.0;\n        vec2 direction = vec2(cos(angle), sin(angle));\n        inner_alpha = max(inner_alpha, alpha_at(UV + direction * step_uv * outline_width));\n        outer_alpha = max(outer_alpha, alpha_at(UV + direction * step_uv * outer_width));\n    }\n    float halo = max(inner_alpha * 0.95, outer_alpha * 0.38);\n    if (texel.a < 0.05 && halo > 0.02) {\n        COLOR = vec4(outline_color.rgb, outline_color.a * halo);\n    } else {\n        COLOR = texel;\n    }\n}"
+        var glow_material := ShaderMaterial.new()
+        glow_material.shader = glow_shader
+        glow_material.set_shader_parameter("outline_color", _machine_glow_color(kind))
+        glow_material.set_shader_parameter("outline_width", 10.0)
+        glow_material.set_shader_parameter("outer_width", 19.0)
+        sprite.material = glow_material
+
 
 func set_machine_activity(_kind: String, _active: bool, _activity_color: Color, _completion: float = 0.0) -> void:
     pass
