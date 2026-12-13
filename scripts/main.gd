@@ -8,8 +8,8 @@ const GREEN := Color("75df97")
 const GAME_TICK := 5.0
 const ROOMS := [
     {"id":"reactor", "name":"REACTOR", "machines":["Reactor"], "background":"res://assets/lab/bg_reactor.png"},
-    {"id":"summoning", "name":"SUMMON", "machines":["SynthesisChamber"], "background":"res://assets/lab/bg_summon.png"},
-    {"id":"synthesis", "name":"SYNTH", "machines":["Summoner"], "background":"res://assets/lab/bg_synthesis.png"}
+    {"id":"summoning", "name":"SUMMON", "machines":["Summoner"], "background":"res://assets/lab/bg_summon.png"},
+    {"id":"synthesis", "name":"SYNTH", "machines":["SynthesisChamber"], "background":"res://assets/lab/bg_synthesis.png"}
 ]
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
@@ -141,12 +141,8 @@ func _load_art_assets() -> void:
 
 
 func _load_png_texture(path: String) -> Texture2D:
-    # Prefer the imported resource in exported builds; fall back to source PNG
-    # decoding when a fresh checkout has no generated import cache yet.
-    if ResourceLoader.exists(path):
-        var imported_texture: Texture2D = load(path) as Texture2D
-        if imported_texture != null:
-            return imported_texture
+    # Decode the source PNG directly. This avoids ResourceLoader errors when
+    # the editor has not generated the .godot/imported cache yet.
     var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
     if image == null or image.is_empty():
         push_warning("Unable to load PNG texture asset: " + path)
@@ -155,10 +151,7 @@ func _load_png_texture(path: String) -> Texture2D:
 
 
 func _load_png_texture_scaled(path: String, max_dimension: int) -> Texture2D:
-    var source_texture: Texture2D = null
-    if ResourceLoader.exists(path):
-        source_texture = load(path) as Texture2D
-    var image: Image = source_texture.get_image() if source_texture != null else Image.load_from_file(ProjectSettings.globalize_path(path))
+    var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
     if image == null or image.is_empty():
         push_warning("Unable to load PNG texture asset: " + path)
         return null
@@ -595,11 +588,11 @@ func _build_ui() -> void:
     codex_bar.name = "CodexBottomBar"
     codex_bar.text = "✦   OPEN CODEX   ✦"
     codex_bar.tooltip_text = "Open the Bestiary and specimen collection"
-    codex_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    codex_bar.custom_minimum_size = Vector2(320, 62)
+    codex_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    codex_bar.custom_minimum_size = Vector2(0, 68)
     codex_bar.alignment = HORIZONTAL_ALIGNMENT_CENTER
     _style_choice_button(codex_bar, Color("b58bea"))
-    codex_bar.add_theme_font_size_override("font_size", 18)
+    codex_bar.add_theme_font_size_override("font_size", 20)
     codex_bar.add_theme_constant_override("h_separation", 10)
     codex_bar.pressed.connect(_open_bestiary)
     codex_center.add_child(codex_bar)
@@ -1540,7 +1533,7 @@ func _refresh_machine_states() -> void:
         return
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
     world.call("set_reactor_life", true)
-    var chamber_active: bool = (str(economy.refining_id) != "") or (str(economy.synthesis_id) != "")
+    var chamber_active: bool = bool(str(economy.refining_id).length() > 0 or str(economy.synthesis_id).length() > 0)
     var chamber_color := Color("d64b68") if economy.refining_id != "" else Color("b47ae8")
     world.call("set_machine_activity", "SynthesisChamber", chamber_active, chamber_color, float(machine_completion_flash.get("SynthesisChamber", 0.0)))
     world.call("set_machine_activity", "Summoner", false, Color("ff668f"), 0.0)
