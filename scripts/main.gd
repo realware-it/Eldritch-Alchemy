@@ -8,8 +8,8 @@ const GREEN := Color("75df97")
 const GAME_TICK := 5.0
 const ROOMS := [
     {"id":"reactor", "name":"REACTOR", "machines":["Reactor"], "background":"res://assets/lab/bg_reactor.png"},
-    {"id":"summoning", "name":"SUMMON", "machines":["Tank"], "background":"res://assets/lab/bg_summon.png"},
-    {"id":"synthesis", "name":"SYNTH", "machines":["Extractor","Grimoire"], "background":"res://assets/lab/bg_synthesis.png"}
+    {"id":"summoning", "name":"SUMMON", "machines":["Summoner"], "background":"res://assets/lab/bg_summon.png"},
+    {"id":"synthesis", "name":"SYNTH", "machines":["Extractor","SynthesisChamber"], "background":"res://assets/lab/bg_synthesis.png"}
 ]
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
@@ -102,13 +102,13 @@ var dev_speed_multiplier: float = 1.0
 var dev_speed_button: Button
 var dev_reset_dialog: ConfirmationDialog
 var dev_mode_button: Button
-var machine_completion_flash: Dictionary = {"Extractor": 0.0, "Tank": 0.0}
+var machine_completion_flash: Dictionary = {"Extractor": 0.0, "SynthesisChamber": 0.0}
 # MACHINE POSITIONS: edit Vector2(x, y) to move each machine. X = left/right, Y = up/down.
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "position":Vector2(10, 50), "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
     {"id":"Extractor", "name":"Essence Refinery", "position":Vector2(-130, 210), "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
-    {"id":"Tank", "name":"Summoner", "position":Vector2(140, 230), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Calls dormant specimens into existence through alchemical rites."},
-    {"id":"Grimoire", "name":"Eldritch Grimoire Abstractor", "position":Vector2(-10, -160), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"A dormant, sentient apparatus that will one day interpret the secrets hidden within your creations."}
+    {"id":"SynthesisChamber", "name":"Synthesis Chamber", "position":Vector2(140, 230), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Consumes refined reagents and specimens to synthesize new life."},
+    {"id":"Summoner", "name":"Summoner", "position":Vector2(-10, -160), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"Interprets the hidden properties of specimens and channels their eldritch essence."}
 ]
 
 func _ready() -> void:
@@ -571,6 +571,14 @@ func _build_ui() -> void:
 
     _build_synthesis_info_popup()
 
+    var codex_margin := MarginContainer.new()
+    codex_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    codex_margin.add_theme_constant_override("margin_left", 12)
+    codex_margin.add_theme_constant_override("margin_right", 12)
+    codex_margin.add_theme_constant_override("margin_top", 8)
+    codex_margin.add_theme_constant_override("margin_bottom", 12)
+    root.add_child(codex_margin)
+
     var codex_bar := Button.new()
     codex_bar.name = "CodexBottomBar"
     codex_bar.text = "OPEN CODEX"
@@ -581,7 +589,7 @@ func _build_ui() -> void:
     _style_choice_button(codex_bar, Color("b58bea"))
     codex_bar.add_theme_font_size_override("font_size", 17)
     codex_bar.pressed.connect(_open_bestiary)
-    root.add_child(codex_bar)
+    codex_margin.add_child(codex_bar)
 
 
 func _build_discovery_overlay() -> void:
@@ -966,7 +974,7 @@ func _set_room(room_index: int, play_sound: bool = true) -> void:
         "reactor":
             _choose("Reactor")
         "summoning":
-            _choose("Tank")
+            _choose("SynthesisChamber")
         "synthesis":
             _choose("Extractor")
 
@@ -986,7 +994,7 @@ func _choose(id:String)->void:
     for control in refinery_controls:
         control.visible = id == "Extractor"
     for control in synthesis_controls:
-        control.visible = id == "Tank"
+        control.visible = id == "SynthesisChamber"
     for item in machines:
         if item["id"] == id:
             title_label.text = item["name"].to_upper()
@@ -1366,13 +1374,13 @@ func _run_game_tick() -> void:
             bestiary_panel.call("refresh")
 
     if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
-        machine_completion_flash["Tank"] = 1.0
+        machine_completion_flash["SynthesisChamber"] = 1.0
         var synthesis_burst_color := Color("69d9c8")
         if was_synthesizing == "omm_raal":
             synthesis_burst_color = Color("b58bea")
         elif was_synthesizing == "thul_vess":
             synthesis_burst_color = Color("e47783")
-        world.call("play_completion_burst", "Tank", synthesis_burst_color)
+        world.call("play_completion_burst", "SynthesisChamber", synthesis_burst_color)
         play_sfx("synthesis")
         if not economy.specimens.is_empty():
             _show_discovery(economy.specimens.back(), first_discovery)
@@ -1520,8 +1528,8 @@ func _refresh_machine_states() -> void:
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
     world.call("set_reactor_life", true)
     world.call("set_machine_activity", "Extractor", economy.refining_id != "", Color("d64b68"), float(machine_completion_flash.get("Extractor", 0.0)))
-    world.call("set_machine_activity", "Tank", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("Tank", 0.0)))
-    world.call("set_machine_activity", "Grimoire", false, Color("ff668f"), 0.0)
+    world.call("set_machine_activity", "SynthesisChamber", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("SynthesisChamber", 0.0)))
+    world.call("set_machine_activity", "Summoner", false, Color("ff668f"), 0.0)
 
 
 func _add_dev_tool_button(parent: Control, caption: String, action: Callable) -> Button:
