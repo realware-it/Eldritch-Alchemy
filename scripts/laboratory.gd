@@ -12,7 +12,6 @@ var SPRITES: Dictionary = {}
 # Final sprite heights in world pixels. Adjust each value independently to resize a machine.
 const SPRITE_HEIGHTS := {
     "Reactor": 552.0,
-    "Extractor": 285.0,
     "SynthesisChamber": 307.5,
     "Summoner": 330.0
 }
@@ -43,7 +42,6 @@ func _load_machine_textures() -> void:
     # when Godot has not generated its imported resource cache yet.
     var paths := {
         "Reactor": "res://assets/lab/reactor.png",
-        "Extractor": "res://assets/machines/essence_refinery.png",
         "SynthesisChamber": "res://assets/machines/synthesis_chamber.png",
         "Summoner": "res://assets/machines/summoner.png"
     }
