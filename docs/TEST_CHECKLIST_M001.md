@@ -33,22 +33,21 @@ Use this checklist in Godot 4.6 after pulling the latest `develop` branch. Recor
 - [ ] Vhor'Keth requires 2 Void Ichor + 1 Sepulchral Salts and takes 30 seconds.
 - [ ] First Vhor'Keth discovery grants 10 Forbidden Knowledge and unlocks Omm'Raal and Astral Residue.
 - [ ] Omm'Raal requires 2 Astral Residue + 1 Void Ichor, takes 45 seconds and consumes exactly 1 selected Vhor'Keth.
-- [ ] First Omm'Raal discovery grants 15 Knowledge and unlocks Thul'Vess and Resonance.
+- [ ] First Omm'Raal discovery grants 15 Knowledge and unlocks Thul'Vess.
 - [ ] Thul'Vess requires 2 Sepulchral Salts + 2 Astral Residue, takes 60 seconds and consumes exactly 2 selected Omm'Raal.
-- [ ] Assigned Resonance specimens cannot be selected as sacrifices.
 - [ ] Each synthesis creates one specimen with rarity, power and a species-valid trait.
 - [ ] First Thul'Vess discovery grants 25 Knowledge; duplicate discoveries grant no Knowledge.
 - [ ] Synthesis progress and reveal card display the correct species and rarity.
 
-## 5. Codex, storage and Resonance
-- [ ] Codex opens and its Bestiary, Collection and Resonance pages work.
+## 5. Codex, storage and creature detail cards
+- [ ] Codex opens and its Bestiary and Collection pages work.
+- [ ] Tapping a discovered species in Bestiary opens its expanded detail card.
+- [ ] Detail card shows the correct illustration, name, lore, base profile, best recorded power and genetic traits.
+- [ ] Detail card closes cleanly and returns to the Bestiary without losing the current page.
 - [ ] First discoveries remain recorded even after specimens are consumed.
 - [ ] Each discovered species starts with 3 storage slots.
 - [ ] Storage expansion costs 10, 20 and 30 Knowledge for slots 4, 5 and 6.
 - [ ] A full species inventory prevents further synthesis until space is available.
-- [ ] Three Resonance slots unlock after Omm'Raal discovery.
-- [ ] Assigning a specimen applies its trait bonus; clearing it removes the bonus.
-- [ ] Trait bonus categories never exceed the 15% cap.
 - [ ] Fusion consumes exactly 2 eligible same-species duplicates and adds 5% power to the retained target.
 - [ ] Fusion cannot exceed 5 upgrades per target.
 
