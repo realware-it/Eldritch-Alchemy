@@ -519,7 +519,6 @@ func _show_species_detail(species_id: String) -> void:
     var best_power := 0
     var best_specimen: Dictionary = {}
     var best_rarity := "Undiscovered"
-    var rarity_rank := {"Common":0, "Uncommon":1, "Rare":2, "Legendary":3}
 
     for specimen in economy.specimens:
         if str(specimen.get("species", "")) != species_id:
