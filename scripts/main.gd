@@ -264,13 +264,18 @@ func _build_ui() -> void:
         room_button.text = ["REACTOR", "SUMMON", "SYNTH"][room_index]
         room_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         room_button.custom_minimum_size.y = 58
-        var room_accents := [Color("39ff72"), Color("ff3434"), Color("39ff72")]
+        var room_accents := [Color("4d8dff"), Color("ff3434"), Color("b66bff")]
         _style_choice_button(room_button, room_accents[room_index])
         var room_normal_style := room_button.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-        room_normal_style.border_color = room_accents[room_index]
-        room_normal_style.shadow_color = Color(room_accents[room_index].r, room_accents[room_index].g, room_accents[room_index].b, 0.30)
-        room_normal_style.shadow_size = 5
+        room_normal_style.shadow_color = Color(room_accents[room_index].r, room_accents[room_index].g, room_accents[room_index].b, 0.38)
+        room_normal_style.shadow_size = 7
         room_button.add_theme_stylebox_override("normal", room_normal_style)
+        var room_hover_style := room_button.get_theme_stylebox("hover").duplicate() as StyleBoxFlat
+        room_hover_style.border_color = Color("8062a6")
+        room_button.add_theme_stylebox_override("hover", room_hover_style)
+        var room_pressed_style := room_button.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
+        room_pressed_style.border_color = Color("8062a6")
+        room_button.add_theme_stylebox_override("pressed", room_pressed_style)
         room_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
         room_button.add_theme_font_size_override("font_size", 15)
         room_button.pressed.connect(_set_room.bind(room_index))
