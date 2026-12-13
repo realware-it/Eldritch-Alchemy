@@ -69,13 +69,13 @@ M001-E: bestiary, three resonance slots, trait effects and specimen fusion (impl
 M001-F: visual effects, audio, responsive mobile layout, balance, regression tests and stable vertical slice (in progress). The simulation clock advances in 5-second steps, shown by a framed occult-pink progress bar. Economy jobs still advance by elapsed seconds, preserving their intended durations. The presentation is being reorganized into a compact horizontal room viewport above the persistent lower interface. The three-room navigation is implemented in source: Reactor, Summon and Synth. Summon contains the Synthesis Chamber and its creature-creation controls; Synth contains the Essence Refinery and the dormant Summoner. Left/right touch swipes and room buttons navigate between rooms; Codex, DEV and audio controls sit below the tick bar. Room-specific backgrounds are wired to bg_reactor.png, bg_summon.png and bg_synthesis.png; Reactor and Summon machine artwork are assigned to their matching rooms. Runtime validation is pending.
 
 ## Open validation
-Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests.
+Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests. At the current upgrade curve, a player who spends only on Reactor upgrades reaches level 10 in roughly 1.5 minutes before tick rounding; level 10 is therefore only a minimum acceptance check, not a meaningful long-term goal. Validate the combined upgrade-and-reagent path in a fresh run before changing the curve.
 ## M001-F visual development plan
 
 ### Implemented in current pass
 - Machine shader activity effects: a slow reactor pulse, refinery scan motion, synthesis-chamber liquid shimmer and Summoner rune shimmer, activated only for the corresponding machine state.
 - Horizontal laboratory viewport with a persistent lower information/menu area; four-room navigation shell and DEV X/Y positioning controls for the reactor and direct drag repositioning for every visible machine are implemented in source, pending Godot runtime verification.
-- Machine artwork and identifiers are aligned: Reactor, Extractor, SynthesisChamber and Summoner; the old Tank and Grimoire IDs are removed.
+- Machine artwork and identifiers are aligned: Reactor, Extractor, SynthesisChamber and Summoner.
 - Machine sprite heights are independently configurable in `scripts/laboratory.gd`; current targets are 276 / 190 / 205 / 220 px.
 - The Open Codex button has 12 px side margins, 8 px top margin and 12 px bottom margin.
 - Procedurally generated contextual SFX for clicks/events: start, refining completion, synthesis completion, discovery, upgrade and error feedback. No extra audio downloads required.
