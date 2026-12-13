@@ -106,9 +106,9 @@ var machine_completion_flash: Dictionary = {"Extractor": 0.0, "SynthesisChamber"
 # MACHINE POSITIONS: edit Vector2(x, y) to move each machine. X = left/right, Y = up/down.
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "position":Vector2(10, 50), "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
-    {"id":"Extractor", "name":"Essence Refinery", "position":Vector2(-130, 210), "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
-    {"id":"SynthesisChamber", "name":"Synthesis Chamber", "position":Vector2(140, 230), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Consumes refined reagents and specimens to synthesize new life."},
-    {"id":"Summoner", "name":"Summoner", "position":Vector2(-10, -160), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"Interprets the hidden properties of specimens and channels their eldritch essence."}
+    {"id":"Extractor", "name":"Essence Refinery", "position":Vector2(-130, 195), "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
+    {"id":"SynthesisChamber", "name":"Synthesis Chamber", "position":Vector2(140, 205), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Consumes refined reagents and specimens to synthesize new life."},
+    {"id":"Summoner", "name":"Summoner", "position":Vector2(140, 0), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"Interprets the hidden properties of specimens and channels their eldritch essence."}
 ]
 
 func _ready() -> void:
