@@ -266,6 +266,11 @@ func _build_ui() -> void:
         room_button.custom_minimum_size.y = 58
         var room_accents := [Color("39ff72"), Color("ff3434"), Color("39ff72")]
         _style_choice_button(room_button, room_accents[room_index])
+        var room_normal_style := room_button.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+        room_normal_style.border_color = room_accents[room_index]
+        room_normal_style.shadow_color = Color(room_accents[room_index].r, room_accents[room_index].g, room_accents[room_index].b, 0.30)
+        room_normal_style.shadow_size = 5
+        room_button.add_theme_stylebox_override("normal", room_normal_style)
         room_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
         room_button.add_theme_font_size_override("font_size", 15)
         room_button.pressed.connect(_set_room.bind(room_index))
@@ -1697,6 +1702,7 @@ func _reset_game() -> void:
     cam.position = Vector2.ZERO
     cam.zoom = Vector2.ONE
     _set_room(0, false)
+    _choose("")
     _refresh_economy()
     _show_feedback("NEW EXPERIMENT STARTED", Color("ff7777"))
 
