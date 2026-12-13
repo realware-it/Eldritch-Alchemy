@@ -37,23 +37,27 @@ func _setup_reactor_effects() -> void:
 func set_reactor_life(_active: bool) -> void:
     pass
 
+func _load_png_texture(path: String) -> Texture2D:
+    # Direct PNG decoding avoids depending on generated .godot/imported files.
+    var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+    if image == null or image.is_empty():
+        push_warning("Unable to load PNG texture: " + path)
+        return null
+    return ImageTexture.create_from_image(image)
+
+
 func _load_machine_textures() -> void:
-    # Load PNGs from disk at runtime: direct preload() can fail on clean checkouts
-    # when Godot has not generated its imported resource cache yet.
     var paths := {
         "Reactor": "res://assets/lab/reactor.png",
         "SynthesisChamber": "res://assets/machines/synthesis_chamber.png",
         "Summoner": "res://assets/machines/summoner.png"
     }
     for kind in paths:
-        var texture := ResourceLoader.load(paths[kind]) as Texture2D
+        var texture: Texture2D = _load_png_texture(str(paths[kind]))
         if texture == null:
-            push_warning("Unable to load imported machine texture: " + paths[kind])
             continue
         SPRITES[kind] = texture
-    LAB_BACKGROUND = ResourceLoader.load("res://assets/lab/bg_reactor.png") as Texture2D
-    if LAB_BACKGROUND == null:
-        push_warning("Unable to load imported laboratory background texture.")
+    LAB_BACKGROUND = _load_png_texture("res://assets/lab/bg_reactor.png")
 
 
 func _setup_background() -> void:
@@ -98,9 +102,8 @@ func set_room_background(path: String) -> void:
     if not FileAccess.file_exists(selected_path):
         push_warning("No available room background for: " + path)
         return
-    var texture := ResourceLoader.load(selected_path) as Texture2D
+    var texture: Texture2D = _load_png_texture(selected_path)
     if texture == null:
-        push_warning("Unable to load imported room background texture: " + selected_path)
         return
     LAB_BACKGROUND = texture
     if background_sprite != null:
