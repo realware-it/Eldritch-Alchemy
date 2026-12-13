@@ -3,7 +3,7 @@ extends Node2D
 const TILE_W := 94.0
 const TILE_H := 47.0
 var machines: Array = []
-var selected := "Reactor"
+var selected := ""
 var sprite_nodes: Dictionary = {}
 var sprite_home_positions: Dictionary = {}
 var LAB_BACKGROUND: Texture2D
@@ -162,11 +162,11 @@ func select_machine(value:String) -> void:
 func _machine_glow_color(kind: String) -> Color:
     match kind:
         "Reactor":
-            return Color("42ff9b")
-        "SynthesisChamber":
-            return Color("ff477e")
+            return Color("39ff72")
         "Summoner":
-            return Color("b66bff")
+            return Color("ff3434")
+        "SynthesisChamber":
+            return Color("39ff72")
     return Color("ffffff")
 
 
