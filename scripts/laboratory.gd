@@ -43,7 +43,7 @@ func _load_machine_textures() -> void:
     var paths := {
         "Reactor": "res://assets/lab/reactor.png",
         "Extractor": "res://assets/machines/essence_refinery.png",
-        "SynthesisChamber": "res://assets/machines/systenesis_chamber.png",
+        "SynthesisChamber": "res://assets/machines/synthesis_chamber.png",
         "Summoner": "res://assets/machines/summoner.png"
     }
     for kind in paths:
