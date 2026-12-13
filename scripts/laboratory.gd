@@ -9,6 +9,7 @@ var sprite_home_positions: Dictionary = {}
 var LAB_BACKGROUND: Texture2D
 var background_sprite: Sprite2D
 var SPRITES: Dictionary = {}
+# Final sprite heights in world pixels. Adjust each value independently to resize a machine.
 const SPRITE_HEIGHTS := {
     "Reactor": 276.0,
     "Extractor": 190.0,
