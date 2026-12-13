@@ -66,14 +66,14 @@ M001-B: idle economy, autosave and capped offline progress (implemented; runtime
 M001-C: three reagents, sequential refining and progressive unlocks (implemented; runtime validation pending).
 M001-D: three species, rarity rolls, species-specific traits and discovery rewards (implemented; runtime validation pending).
 M001-E: bestiary, three resonance slots, trait effects and specimen fusion (implemented; runtime validation pending).
-M001-F: visual effects, audio, responsive mobile layout, balance, regression tests and stable vertical slice (in progress). The simulation clock advances in 5-second steps, shown by a framed Grimoire-pink progress bar. Economy jobs still advance by elapsed seconds, preserving their intended durations. The presentation is being reorganized into a compact horizontal room viewport above the persistent lower interface. The three-room navigation is implemented in source: Reactor, Summon and Synth. Summon inherits the former Synthesis Chamber creature-creation controls and uses the Summoner artwork; Synth inherits the former Workshop Refinery controls and Grimoire. Left/right touch swipes and room buttons navigate between rooms; Codex, DEV and audio controls sit below the tick bar. Room-specific backgrounds are wired to bg_reactor.png, bg_summon.png and bg_synthesis.png; Reactor and Summon machine artwork are assigned to their matching rooms. Runtime validation is pending.
+M001-F: visual effects, audio, responsive mobile layout, balance, regression tests and stable vertical slice (in progress). The simulation clock advances in 5-second steps, shown by a framed occult-pink progress bar. Economy jobs still advance by elapsed seconds, preserving their intended durations. The presentation is being reorganized into a compact horizontal room viewport above the persistent lower interface. The three-room navigation is implemented in source: Reactor, Summon and Synth. Summon contains the Synthesis Chamber and its creature-creation controls; Synth contains the Essence Refinery and the dormant Summoner. Left/right touch swipes and room buttons navigate between rooms; Codex, DEV and audio controls sit below the tick bar. Room-specific backgrounds are wired to bg_reactor.png, bg_summon.png and bg_synthesis.png; Reactor and Summon machine artwork are assigned to their matching rooms. Runtime validation is pending.
 
 ## Open validation
 Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests.
 ## M001-F visual development plan
 
 ### Implemented in current pass
-- Machine shader activity effects: a slow reactor pulse, refinery scan motion, synthesis-chamber liquid shimmer and Grimoire rune shimmer, activated only for the corresponding machine state.
+- Machine shader activity effects: a slow reactor pulse, refinery scan motion, synthesis-chamber liquid shimmer and Summoner rune shimmer, activated only for the corresponding machine state.
 - Horizontal laboratory viewport with a persistent lower information/menu area; four-room navigation shell and DEV X/Y positioning controls for the reactor and direct drag repositioning for every visible machine are implemented in source, pending Godot runtime verification.
 - Procedurally generated contextual SFX for clicks/events: start, refining completion, synthesis completion, discovery, upgrade and error feedback. No extra audio downloads required.
 - Audio settings popup with independent music/effects volume and effects/music enable toggles.
@@ -82,7 +82,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 - Completion particle bursts at the Refinery and Synthesis Chamber, tinted to match the refined reagent or synthesized species.
 
 ### Visual improvements
-1. **Machine activity states — implemented:** Reactor has a continuous green activity glow; Refinery glows crimson while refining; Synthesis Chamber glows violet while synthesizing. Refinery and synthesis completion trigger a short colored flash. The Grimoire remains dormant.
+1. **Machine activity states — implemented:** Reactor has a continuous green activity glow; Refinery glows crimson while refining; Synthesis Chamber glows violet while synthesizing. Refinery and synthesis completion trigger a short colored flash. The Summoner remains dormant.
 2. Refining feedback: reagent-colored particles and a small reagent icon/count animation.
 3. Synthesis sequence: pulsing chamber, rotating runes and a short specimen reveal animation with rarity-colored frame.
 - Every synthesis presents a specimen reveal card, including duplicate specimens; first discoveries retain their special Knowledge reward banner. Card frame and rarity text use Common/Uncommon/Rare/Legendary colors, with stronger presentation for Legendary.
@@ -98,7 +98,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 - F4 — Economy validation: costs, production/refining throughput, synthesis pacing, offline completion and save/load regression.
 - F5 — Vertical-slice checkpoint: test all three species, rarity rolls, resonance, window sizing and a complete 60–120 minute progression loop.
 - M002 — Research and temporal calibration:
-  - Activate the Grimoire Abstractor as a Forbidden Knowledge/research system only after the M001 slice is stable.
+  - Activate the Summoner as a Forbidden Knowledge/research system only after the M001 slice is stable.
   - Add a Chronal Calibration research branch: upgrades can shorten the 5-second simulation interval. Keep the tick clock and its progress indicator synchronized, and preserve real-time economy rates across production, refining and synthesis.
 
 Implementation rule: each milestone must remain playable; do not introduce combat, prestige, expeditions or extra currencies before the M001 vertical slice is validated.
