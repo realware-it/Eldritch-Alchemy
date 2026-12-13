@@ -17,14 +17,31 @@ var selected_for_action: Array[int] = []
 var page_tabs: HBoxContainer
 var page_buttons: Dictionary = {}
 var current_page := "bestiary"
+var detail_overlay: ColorRect
+var detail_title: Label
+var detail_subtitle: Label
+var detail_art: TextureRect
+var detail_body: VBoxContainer
 
 const SPECIES_ORDER := ["vhor_keth", "omm_raal", "thul_vess"]
 var creature_textures: Dictionary = {}
 var species_icon_textures: Dictionary = {}
 const SPECIES_META := {
-    "vhor_keth": {"symbol":"◈", "color":Color("69d9c8"), "description":"The first entity drawn from the primordial reagents."},
-    "omm_raal": {"symbol":"✧", "color":Color("b58bea"), "description":"A buried intelligence awakened by Astral Residue."},
-    "thul_vess": {"symbol":"✹", "color":Color("e47783"), "description":"A powerful presence formed from the rarest refined substances."}
+    "vhor_keth": {
+        "symbol":"◈", "color":Color("69d9c8"),
+        "description":"The first entity drawn from the primordial reagents.",
+        "lore":"The first successful vessel was not truly created. It gathered itself from the residue left behind by the earliest experiments. Vhor'Keth's body continually rearranges, as though remembering shapes it has never possessed. Its presence makes nearby glass tremble, and its darkened veins pulse in time with the reactor."
+    },
+    "omm_raal": {
+        "symbol":"✧", "color":Color("b58bea"),
+        "description":"A buried intelligence awakened by Astral Residue.",
+        "lore":"Omm'Raal was found in the silence between two observations of the same sample. Its translucent tissue contains structures resembling sealed eyes and folded pages. It reacts to names spoken near the containment vessel, especially names that have never been recorded. The oldest notes describe it as a memory that learned to breathe."
+    },
+    "thul_vess": {
+        "symbol":"✹", "color":Color("e47783"),
+        "description":"A powerful presence formed from the rarest refined substances.",
+        "lore":"Thul'Vess emerged only when the refined substances were brought together without hesitation. Its mass is dense, deliberate, and disturbingly still. Beneath its outer membrane, pale structures move like limbs searching for a door. The laboratory instruments register a second heartbeat whenever it is observed."
+    }
 }
 
 func setup(source: Variant) -> void:
@@ -66,8 +83,7 @@ func _ready() -> void:
     root.add_child(page_tabs)
     var page_definitions := [
         {"id":"bestiary", "label":"BESTIARY"},
-        {"id":"collection", "label":"COLLECTION"},
-        {"id":"resonance", "label":"RESONANCE"}
+        {"id":"collection", "label":"COLLECTION"}
     ]
     for page_definition in page_definitions:
         var page_id: String = str(page_definition["id"])
@@ -95,6 +111,7 @@ func _ready() -> void:
     listing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     listing.add_theme_constant_override("separation", 10)
     scroll.add_child(listing)
+    _build_detail_overlay()
 
 func _load_art_assets() -> void:
     creature_textures = {
@@ -154,7 +171,7 @@ func open_bestiary() -> void:
     refresh()
 
 func _set_page(page_id: String) -> void:
-    if not ["bestiary", "collection", "resonance"].has(page_id):
+    if not ["bestiary", "collection"].has(page_id):
         return
     _clear_selection_mode()
     current_page = page_id
@@ -195,6 +212,7 @@ func _clear_selection_mode() -> void:
 
 func _close_panel() -> void:
     var was_summon := selection_mode == "summon"
+    _close_species_detail()
     _clear_selection_mode()
     visible = false
     if was_summon:
@@ -262,9 +280,6 @@ func refresh() -> void:
         "collection":
             heading.text = "FORBIDDEN CODEX  /  COLLECTION"
             _refresh_collection_page()
-        "resonance":
-            heading.text = "FORBIDDEN CODEX  /  RESONANCE"
-            _refresh_resonance_page()
 
 
 func _refresh_bestiary_page() -> void:
@@ -287,6 +302,9 @@ func _make_creature_record_card(species_id: String, discovered: bool, count: int
     var accent: Color = meta["color"] if discovered else Color("625d6b")
     var panel := PanelContainer.new()
     panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.mouse_filter = Control.MOUSE_FILTER_STOP
+    panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    panel.gui_input.connect(_on_species_record_input.bind(species_id))
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color("201d2b")
     panel_style.border_color = accent.darkened(0.25)
@@ -298,6 +316,7 @@ func _make_creature_record_card(species_id: String, discovered: bool, count: int
 
     var row := HBoxContainer.new()
     row.add_theme_constant_override("separation", 10)
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
     panel.add_child(row)
 
     var art := PanelContainer.new()
@@ -366,6 +385,182 @@ func _make_creature_record_card(species_id: String, discovered: bool, count: int
             parts.append("%d × %s" % [int(requirements[required_species_id]), economy.RECIPES[required_species_id]["name"]])
         summon_text = "SUMMON COST  •  " + ", ".join(parts)
     _add_card_label(details, summon_text, 10, accent, true)
+    _set_mouse_filter_recursive(row)
+
+
+func _build_detail_overlay() -> void:
+    detail_overlay = ColorRect.new()
+    detail_overlay.color = Color(0.015, 0.012, 0.025, 0.88)
+    detail_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    detail_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    detail_overlay.visible = false
+    detail_overlay.z_index = 100
+    add_child(detail_overlay)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    center.offset_left = 12
+    center.offset_top = 12
+    center.offset_right = -12
+    center.offset_bottom = -12
+    detail_overlay.add_child(center)
+
+    var card := PanelContainer.new()
+    card.custom_minimum_size = Vector2(360, 0)
+    card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    var card_style := StyleBoxFlat.new()
+    card_style.bg_color = Color("171522")
+    card_style.border_color = Color("c2a16b")
+    card_style.set_border_width_all(3)
+    card_style.set_corner_radius_all(10)
+    card_style.set_content_margin_all(14)
+    card.add_theme_stylebox_override("panel", card_style)
+    center.add_child(card)
+
+    var content := VBoxContainer.new()
+    content.add_theme_constant_override("separation", 8)
+    card.add_child(content)
+
+    var header := HBoxContainer.new()
+    content.add_child(header)
+    var eyebrow := Label.new()
+    eyebrow.text = "FORBIDDEN CODEX  /  SPECIES RECORD"
+    eyebrow.add_theme_font_size_override("font_size", 10)
+    eyebrow.add_theme_color_override("font_color", Color("c2a16b"))
+    eyebrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(eyebrow)
+
+    var close := Button.new()
+    close.text = "✕"
+    close.custom_minimum_size = Vector2(38, 34)
+    close.pressed.connect(_close_species_detail)
+    header.add_child(close)
+
+    detail_title = Label.new()
+    detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    detail_title.add_theme_font_size_override("font_size", 24)
+    detail_title.add_theme_color_override("font_color", Color("f0dfb8"))
+    content.add_child(detail_title)
+
+    detail_subtitle = Label.new()
+    detail_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    detail_subtitle.add_theme_font_size_override("font_size", 11)
+    detail_subtitle.add_theme_color_override("font_color", Color("c9bfd4"))
+    content.add_child(detail_subtitle)
+
+    detail_art = TextureRect.new()
+    detail_art.custom_minimum_size = Vector2(300, 220)
+    detail_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    detail_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    detail_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    detail_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    detail_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    content.add_child(detail_art)
+
+    content.add_child(HSeparator.new())
+
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(0, 170)
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content.add_child(scroll)
+
+    detail_body = VBoxContainer.new()
+    detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    detail_body.add_theme_constant_override("separation", 6)
+    scroll.add_child(detail_body)
+
+
+func _set_mouse_filter_recursive(control: Control) -> void:
+    for child in control.get_children():
+        if child is Control:
+            child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            _set_mouse_filter_recursive(child)
+
+
+func _on_species_record_input(event: InputEvent, species_id: String) -> void:
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+        _show_species_detail(species_id)
+        accept_event()
+
+
+func _show_species_detail(species_id: String) -> void:
+    if not SPECIES_META.has(species_id) or not economy.has_discovered(species_id):
+        return
+
+    var meta: Dictionary = SPECIES_META[species_id]
+    var recipe: Dictionary = economy.RECIPES.get(species_id, {})
+    var accent: Color = meta["color"]
+    var count: int = int(economy.specimen_count(species_id))
+    var best_power := 0
+    var best_specimen: Dictionary = {}
+    var best_rarity := "Undiscovered"
+    var rarity_rank := {"Common":0, "Uncommon":1, "Rare":2, "Legendary":3}
+
+    for specimen in economy.specimens:
+        if str(specimen.get("species", "")) != species_id:
+            continue
+        var power := int(specimen.get("power", 0))
+        best_power = maxi(best_power, power)
+        var rarity := str(specimen.get("rarity", "Common"))
+        if int(rarity_rank.get(rarity, 0)) > int(rarity_rank.get(best_rarity, -1)):
+            best_rarity = rarity
+            best_specimen = specimen
+
+    detail_title.text = str(recipe.get("name", "UNKNOWN ENTITY")).to_upper()
+    detail_title.add_theme_color_override("font_color", accent)
+    detail_subtitle.text = "ARCHIVE RECORD  •  %d SPECIMEN(S) HELD  •  %s" % [count, best_rarity.to_upper()]
+    detail_art.texture = creature_textures.get(species_id)
+    detail_art.visible = detail_art.texture != null
+
+    for child in detail_body.get_children():
+        detail_body.remove_child(child)
+        child.queue_free()
+
+    _add_card_label(detail_body, "FIELD NOTES", 13, Color("e0bf87"), true)
+    _add_card_label(detail_body, str(meta["description"]), 12, accent)
+    _add_card_label(detail_body, str(meta["lore"]), 12, Color("e2d9e8"))
+
+    _add_card_label(detail_body, "SPECIMEN PROFILE", 13, Color("e0bf87"), true)
+    _add_card_label(detail_body, "BASE POWER  %d  •  SYNTHESIS TIME  %.0fs" % [
+        int(recipe.get("power", 0)), float(recipe.get("seconds", 0.0))
+    ], 12, Color("f0dfb8"), true)
+    _add_card_label(detail_body, "BEST RECORDED POWER  %d" % best_power, 12, Color("f0dfb8"))
+
+    if not best_specimen.is_empty():
+        _add_card_label(detail_body, "BEST RECORDED SPECIMEN  •  %s" % str(best_specimen.get("rarity", "Common")).to_upper(), 11, _rarity_color(str(best_specimen.get("rarity", "Common"))), true)
+        _add_card_label(detail_body, "TRAIT: %s — %s" % [
+            str(best_specimen.get("trait", "Unknown")),
+            economy.trait_description(str(best_specimen.get("trait", "")))
+        ], 12, Color("c9bfd4"))
+
+    _add_card_label(detail_body, "KNOWN GENETIC TRAITS", 13, Color("e0bf87"), true)
+    var trait_pool: Array = economy.SPECIES_TRAITS.get(species_id, [])
+    for trait_name in trait_pool:
+        _add_card_label(detail_body, "◆  %s" % str(trait_name), 12, accent, true)
+        _add_card_label(detail_body, economy.trait_description(str(trait_name)), 11, Color("c9bfd4"))
+
+    _add_card_label(detail_body, "REQUIRED REAGENTS", 13, Color("e0bf87"), true)
+    var needs: Dictionary = recipe.get("needs", {})
+    var reagent_parts: Array[String] = []
+    for reagent_id in needs:
+        var reagent_name := str(economy.REAGENTS.get(reagent_id, {}).get("name", reagent_id))
+        reagent_parts.append("%d × %s" % [int(needs[reagent_id]), reagent_name])
+    _add_card_label(detail_body, "  •  ".join(reagent_parts), 11, Color("c9bfd4"))
+
+    detail_overlay.visible = true
+    detail_overlay.modulate.a = 0.0
+    var reveal := create_tween()
+    reveal.tween_property(detail_overlay, "modulate:a", 1.0, 0.16)
+
+
+func _close_species_detail() -> void:
+    if detail_overlay == null or not detail_overlay.visible:
+        return
+    var hide_tween := create_tween()
+    hide_tween.tween_property(detail_overlay, "modulate:a", 0.0, 0.12)
+    hide_tween.tween_callback(func(): detail_overlay.visible = false)
 
 
 func _refresh_collection_page() -> void:
@@ -421,10 +616,9 @@ func _refresh_collection_page() -> void:
         var entry := Button.new()
         entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
         entry.custom_minimum_size.y = 42
-        var assigned_text: String = "  •  ASSIGNED TO RESONANCE" if economy.is_specimen_assigned(uid) else ""
         var selected_text: String = "  •  SELECTED" if uid == selected_uid else ""
-        entry.text = "%s  #%d   •   %s   •   POWER %d%s%s" % [
-            specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0)), assigned_text, selected_text
+        entry.text = "%s  #%d   •   %s   •   POWER %d%s" % [
+            specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0)), selected_text
         ]
         entry.add_theme_color_override("font_color", accent)
         entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -454,65 +648,11 @@ func _refresh_collection_page() -> void:
         fusion.pressed.connect(func(): begin_fusion_selection(selected_uid))
         listing.add_child(fusion)
 
-        var resonance_button := Button.new()
-        resonance_button.text = "MANAGE RESONANCE FOR THIS SPECIMEN"
-        resonance_button.disabled = not economy.resonance_unlocked()
-        resonance_button.pressed.connect(func(): _set_page("resonance"))
-        listing.add_child(resonance_button)
-
         var fusion_note := Label.new()
         fusion_note.text = "Fusion consumes two selected duplicates and increases this specimen's power by 5%. Power has no combat effect yet."
         fusion_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         fusion_note.add_theme_color_override("font_color", Color("c9bfd4"))
         listing.add_child(fusion_note)
-
-
-func _refresh_resonance_page() -> void:
-    _make_section_title("ACTIVE BONUSES")
-    if economy.resonance_unlocked():
-        _add_card_label(listing, "ESSENCE +%.0f%%  •  REFINING -%.0f%%  •  SYNTHESIS -%.0f%%" % [
-            economy.resonance_bonus() * 100.0,
-            economy.refining_speed_bonus() * 100.0,
-            economy.synthesis_speed_bonus() * 100.0
-        ], 13, Color("9fe6d7"), true)
-    else:
-        _add_card_label(listing, "Resonance unlocks after discovering Omm'Raal.", 13, Color("c9bfd4"))
-
-    var selected: Dictionary = _get_selected_specimen()
-    if selected.is_empty():
-        _add_card_label(listing, "Select a specimen in COLLECTION, then return here to assign it to a slot.", 12, Color("c9bfd4"))
-        var collection_button := Button.new()
-        collection_button.text = "OPEN COLLECTION"
-        collection_button.pressed.connect(func(): _set_page("collection"))
-        listing.add_child(collection_button)
-    else:
-        _add_card_label(listing, "SELECTED: %s  #%d  •  %s  •  %s" % [
-            selected.get("name", "Unknown"), selected_uid, selected.get("rarity", "Common"), selected.get("trait", "")
-        ], 12, Color("f0dfb8"), true)
-
-    _make_section_title("RESONANCE SLOTS")
-    for slot in range(3):
-        var row := HBoxContainer.new()
-        listing.add_child(row)
-        var uid: int = int(economy.resonance_slots[slot])
-        var label := Label.new()
-        label.text = "SLOT %d: %s" % [slot + 1, _specimen_name(uid)]
-        label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        label.add_theme_color_override("font_color", Color("e2d9e8"))
-        row.add_child(label)
-
-        var assign := Button.new()
-        assign.text = "ASSIGN"
-        assign.disabled = selected.is_empty() or not economy.resonance_unlocked()
-        assign.pressed.connect(_assign.bind(slot))
-        row.add_child(assign)
-
-        var clear := Button.new()
-        clear.text = "CLEAR"
-        clear.disabled = uid < 0 or not economy.resonance_unlocked()
-        clear.pressed.connect(_clear.bind(slot))
-        row.add_child(clear)
 
 
 func _refresh_selection_mode() -> void:
@@ -528,7 +668,7 @@ func _refresh_selection_mode() -> void:
         var required_total := 0
         for required_species_id in summon_requirements:
             required_total += int(summon_requirements[required_species_id])
-        summary.text = "To summon %s, select %d specimen(s): %s. Assigned specimens must first be cleared from resonance." % [
+        summary.text = "To summon %s, select %d specimen(s): %s." % [
             target_name, required_total, ", ".join(requirement_parts)
         ]
         _make_section_title("CHOOSE THE EXACT SPECIMENS TO CONSUME")
@@ -542,9 +682,9 @@ func _refresh_selection_mode() -> void:
         var species_id := str(specimen.get("species", ""))
         var eligible := false
         if selection_mode == "summon":
-            eligible = summon_requirements.has(species_id) and not economy.is_specimen_assigned(uid)
+            eligible = summon_requirements.has(species_id)
         else:
-            eligible = species_id == selection_target and uid != fusion_target_uid and not economy.is_specimen_assigned(uid)
+            eligible = species_id == selection_target and uid != fusion_target_uid
 
         var chosen := selected_for_action.has(uid)
         var card := _make_card(_rarity_color(str(specimen.get("rarity", "Common"))))
@@ -572,9 +712,7 @@ func _refresh_selection_mode() -> void:
         pick_row.add_child(pick)
         if not eligible and not chosen:
             var reason := "Not required for this summon"
-            if economy.is_specimen_assigned(uid):
-                reason = "Assigned to resonance — clear that slot first"
-            elif selection_mode == "fusion" and species_id == selection_target:
+            if selection_mode == "fusion" and species_id == selection_target:
                 reason = "This is the fusion target"
             _add_card_label(card, reason, 11, Color("a99bb5"))
         _add_card_label(card, "TRAIT: %s" % str(specimen.get("trait", "")), 11, Color("c9bfd4"))
@@ -620,7 +758,7 @@ func _summon_selection_complete() -> bool:
         var count := 0
         required_total += int(requirements[species_id])
         for uid in selected_for_action:
-            if _specimen_species(uid) == species_id and not economy.is_specimen_assigned(uid):
+            if _specimen_species(uid) == species_id:
                 count += 1
         if count != int(requirements[species_id]):
             return false
@@ -633,7 +771,7 @@ func _toggle_action_selection(uid: int) -> void:
         return
 
     var specimen := _find_specimen(uid)
-    if specimen.is_empty() or economy.is_specimen_assigned(uid):
+    if specimen.is_empty():
         return
     var species_id := str(specimen.get("species", ""))
     if selection_mode == "summon":
@@ -671,7 +809,7 @@ func _confirm_fusion_selection() -> void:
         economy_changed.emit()
         refresh()
     else:
-        _add_card_label(listing, "Fusion could not be completed. Check specimen selection and resonance assignments.", 12, Color("ed8a8a"))
+        _add_card_label(listing, "Fusion could not be completed. Check specimen selection.", 12, Color("ed8a8a"))
 
 func _get_selected_specimen() -> Dictionary:
     return _find_specimen(selected_uid)
@@ -694,15 +832,9 @@ func _available_duplicate_count(target_uid: int) -> int:
     var species_id := str(target.get("species", ""))
     for specimen in economy.specimens:
         var uid := int(specimen.get("uid", -1))
-        if uid != target_uid and str(specimen.get("species", "")) == species_id and not economy.is_specimen_assigned(uid):
+        if uid != target_uid and str(specimen.get("species", "")) == species_id:
             count += 1
     return count
-
-func _specimen_name(uid: int) -> String:
-    for specimen in economy.specimens:
-        if int(specimen.get("uid", -1)) == uid:
-            return "%s #%d" % [specimen.get("name", "Unknown"), uid]
-    return "EMPTY"
 
 func _rarity_color(rarity: String) -> Color:
     match rarity:
@@ -713,16 +845,6 @@ func _rarity_color(rarity: String) -> Color:
 
 func _select(uid: int) -> void:
     selected_uid = uid
-    refresh()
-
-func _assign(slot: int) -> void:
-    if economy.assign_resonance(selected_uid, slot):
-        economy_changed.emit()
-        refresh()
-
-func _clear(slot: int) -> void:
-    economy.clear_resonance(slot)
-    economy_changed.emit()
     refresh()
 
 func _unlock_storage(species_id: String) -> void:
