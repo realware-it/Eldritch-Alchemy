@@ -26,6 +26,7 @@ var detail_body: VBoxContainer
 const SPECIES_ORDER := ["vhor_keth", "omm_raal", "thul_vess"]
 var creature_textures: Dictionary = {}
 var species_icon_textures: Dictionary = {}
+var occult_card_frame_texture: Texture2D
 const SPECIES_META := {
     "vhor_keth": {
         "symbol":"◈", "color":Color("69d9c8"),
@@ -114,6 +115,7 @@ func _ready() -> void:
     _build_detail_overlay()
 
 func _load_art_assets() -> void:
+    occult_card_frame_texture = _load_png_texture("res://assets/ui/occult_card_frame.png")
     creature_textures = {
         "vhor_keth": _load_png_texture("res://assets/creatures/vhor_keth.png"),
         "omm_raal": _load_png_texture("res://assets/creatures/omm_raal.png"),
@@ -406,7 +408,7 @@ func _build_detail_overlay() -> void:
     detail_overlay.add_child(center)
 
     var card := PanelContainer.new()
-    card.custom_minimum_size = Vector2(360, 0)
+    card.custom_minimum_size = Vector2(340, 560)
     card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
@@ -418,9 +420,28 @@ func _build_detail_overlay() -> void:
     card.add_theme_stylebox_override("panel", card_style)
     center.add_child(card)
 
+    var surface := Control.new()
+    surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    card.add_child(surface)
+
+    var frame := TextureRect.new()
+    frame.texture = occult_card_frame_texture
+    frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    frame.stretch_mode = TextureRect.STRETCH_SCALE
+    frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    surface.add_child(frame)
+
     var content := VBoxContainer.new()
+    content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    content.offset_left = 25
+    content.offset_top = 34
+    content.offset_right = -25
+    content.offset_bottom = -34
     content.add_theme_constant_override("separation", 8)
-    card.add_child(content)
+    surface.add_child(content)
 
     var header := HBoxContainer.new()
     content.add_child(header)
@@ -451,7 +472,7 @@ func _build_detail_overlay() -> void:
     content.add_child(detail_subtitle)
 
     detail_art = TextureRect.new()
-    detail_art.custom_minimum_size = Vector2(300, 220)
+    detail_art.custom_minimum_size = Vector2(0, 170)
     detail_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     detail_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     detail_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -462,7 +483,7 @@ func _build_detail_overlay() -> void:
     content.add_child(HSeparator.new())
 
     var scroll := ScrollContainer.new()
-    scroll.custom_minimum_size = Vector2(0, 170)
+    scroll.custom_minimum_size = Vector2(0, 190)
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     content.add_child(scroll)
 
