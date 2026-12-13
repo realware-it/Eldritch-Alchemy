@@ -162,11 +162,11 @@ func select_machine(value:String) -> void:
 func _machine_glow_color(kind: String) -> Color:
     match kind:
         "Reactor":
-            return Color("39ff72")
+            return Color("4d8dff")
         "Summoner":
             return Color("ff3434")
         "SynthesisChamber":
-            return Color("39ff72")
+            return Color("b66bff")
     return Color("ffffff")
 
 
