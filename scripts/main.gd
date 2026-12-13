@@ -9,7 +9,7 @@ const GAME_TICK := 5.0
 const ROOMS := [
     {"id":"reactor", "name":"REACTOR", "machines":["Reactor"], "background":"res://assets/lab/bg_reactor.png"},
     {"id":"summoning", "name":"SUMMON", "machines":["SynthesisChamber"], "background":"res://assets/lab/bg_summon.png"},
-    {"id":"synthesis", "name":"SYNTH", "machines":["Extractor","Summoner"], "background":"res://assets/lab/bg_synthesis.png"}
+    {"id":"synthesis", "name":"SYNTH", "machines":["Summoner"], "background":"res://assets/lab/bg_synthesis.png"}
 ]
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
@@ -102,11 +102,10 @@ var dev_speed_multiplier: float = 1.0
 var dev_speed_button: Button
 var dev_reset_dialog: ConfirmationDialog
 var dev_mode_button: Button
-var machine_completion_flash: Dictionary = {"Extractor": 0.0, "SynthesisChamber": 0.0}
+var machine_completion_flash: Dictionary = {"SynthesisChamber": 0.0}
 # MACHINE POSITIONS: edit Vector2(x, y) to move each machine. X = left/right, Y = up/down.
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "position":Vector2(10, 50), "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
-    {"id":"Extractor", "name":"Essence Refinery", "position":Vector2(-130, 195), "cell":Vector2i(-3,0), "color":Color("7c9b83"), "desc":"Refines Essence into alchemical reagents."},
     {"id":"SynthesisChamber", "name":"Synthesis Chamber", "position":Vector2(140, 205), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Consumes refined reagents and specimens to synthesize new life."},
     {"id":"Summoner", "name":"Summoner", "position":Vector2(140, 0), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"Interprets the hidden properties of specimens and channels their eldritch essence."}
 ]
@@ -983,7 +982,7 @@ func _set_room(room_index: int, play_sound: bool = true) -> void:
         "summoning":
             _choose("SynthesisChamber")
         "synthesis":
-            _choose("Extractor")
+            _choose("Summoner")
 
 
 func _navigate_room(direction: int) -> void:
@@ -999,7 +998,7 @@ func _choose(id:String)->void:
     for control in reactor_controls:
         control.visible = id == "Reactor"
     for control in refinery_controls:
-        control.visible = id == "Extractor"
+        control.visible = id == "SynthesisChamber"
     for control in synthesis_controls:
         control.visible = id == "SynthesisChamber"
     for item in machines:
@@ -1368,13 +1367,13 @@ func _run_game_tick() -> void:
     economy.tick(GAME_TICK * dev_speed_multiplier)
 
     if was_refining != "" and economy.refining_id == "":
-        machine_completion_flash["Extractor"] = 1.0
+        machine_completion_flash["SynthesisChamber"] = 1.0
         var refining_burst_color := Color("c83d58")
         if was_refining == "sepulchral_salts":
             refining_burst_color = Color("a879d6")
         elif was_refining == "astral_residue":
             refining_burst_color = Color("55cde0")
-        world.call("play_completion_burst", "Extractor", refining_burst_color)
+        world.call("play_completion_burst", "SynthesisChamber", refining_burst_color)
         play_sfx("refine")
         _show_feedback("%s REFINED" % economy.REAGENTS[was_refining]["name"].to_upper(), GREEN)
         if bestiary_panel.visible:
@@ -1534,8 +1533,9 @@ func _refresh_machine_states() -> void:
         return
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
     world.call("set_reactor_life", true)
-    world.call("set_machine_activity", "Extractor", economy.refining_id != "", Color("d64b68"), float(machine_completion_flash.get("Extractor", 0.0)))
-    world.call("set_machine_activity", "SynthesisChamber", economy.synthesis_id != "", Color("b47ae8"), float(machine_completion_flash.get("SynthesisChamber", 0.0)))
+    var chamber_active := economy.refining_id != "" or economy.synthesis_id != ""
+    var chamber_color := Color("d64b68") if economy.refining_id != "" else Color("b47ae8")
+    world.call("set_machine_activity", "SynthesisChamber", chamber_active, chamber_color, float(machine_completion_flash.get("SynthesisChamber", 0.0)))
     world.call("set_machine_activity", "Summoner", false, Color("ff668f"), 0.0)
 
 
