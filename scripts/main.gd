@@ -751,7 +751,7 @@ func _build_discovery_overlay() -> void:
     discovery_meta_label = _add_text(card_content, "COMMON  •  POWER 12", 14, Color("d8d0e5"), true)
     discovery_meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     discovery_meta_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    discovery_trait_label = _add_text(card_content, "TRAIT: VOID RESONANCE", 13, Color("9fe6d7"))
+    discovery_trait_label = _add_text(card_content, "TRAIT: VOID ATTUNEMENT", 13, Color("9fe6d7"))
     discovery_trait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     discovery_trait_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     discovery_reward_label = _add_text(card_content, "+10 FORBIDDEN KNOWLEDGE", 13, GOLD, true)
