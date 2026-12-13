@@ -141,8 +141,12 @@ func _load_art_assets() -> void:
 
 
 func _load_png_texture(path: String) -> Texture2D:
-    # Load the source PNG directly. This also works on a fresh checkout before
-    # Godot has generated its .godot/imported cache for the project.
+    # Prefer the imported resource in exported builds; fall back to source PNG
+    # decoding when a fresh checkout has no generated import cache yet.
+    if ResourceLoader.exists(path):
+        var imported_texture: Texture2D = load(path) as Texture2D
+        if imported_texture != null:
+            return imported_texture
     var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
     if image == null or image.is_empty():
         push_warning("Unable to load PNG texture asset: " + path)
@@ -151,7 +155,10 @@ func _load_png_texture(path: String) -> Texture2D:
 
 
 func _load_png_texture_scaled(path: String, max_dimension: int) -> Texture2D:
-    var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+    var source_texture: Texture2D = null
+    if ResourceLoader.exists(path):
+        source_texture = load(path) as Texture2D
+    var image: Image = source_texture.get_image() if source_texture != null else Image.load_from_file(ProjectSettings.globalize_path(path))
     if image == null or image.is_empty():
         push_warning("Unable to load PNG texture asset: " + path)
         return null
