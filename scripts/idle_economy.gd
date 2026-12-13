@@ -14,7 +14,6 @@ const BASE_RATE := 5.0
 const RATE_GROWTH := 1.18
 const COST_GROWTH := 1.35
 const OFFLINE_CAP := 28800.0
-const MAX_RESONANCE_BONUS := 0.15
 const MAX_FUSIONS := 5
 const REAGENTS := {
     "void_ichor": {"name":"Void Ichor", "cost":350.0, "seconds":15.0},
@@ -29,15 +28,16 @@ const RECIPES := {
 const RARITIES := ["Common","Uncommon","Rare","Legendary"]
 const MULTIPLIERS := [1.0,1.25,1.6,2.2]
 const SPECIES_TRAITS := {
-    "vhor_keth": ["Void Resonance","Unstable Blood"],
+    "vhor_keth": ["Void Attunement","Unstable Blood"],
     "omm_raal": ["Buried Memory","Astral Hunger"],
-    "thul_vess": ["Void Resonance","Buried Memory","Astral Hunger"]
+    "thul_vess": ["Void Attunement","Buried Memory","Astral Hunger"]
 }
 const TRAIT_DESCRIPTIONS := {
-    "Void Resonance": "+3% Primordial Essence production",
-    "Unstable Blood": "-5% refining time",
-    "Buried Memory": "-5% synthesis time",
-    "Astral Hunger": "+5% Primordial Essence production"
+    "Void Attunement": "Its tissues vibrate faintly near primordial essence.",
+    "Void Resonance": "Its tissues vibrate faintly near primordial essence.",
+    "Unstable Blood": "Its blood shifts between liquid and crystalline states.",
+    "Buried Memory": "Fragments of an older consciousness surface in its dreams.",
+    "Astral Hunger": "It reacts to distant stars as if sensing a source of nourishment."
 }
 
 var essence: float = 0.0
@@ -56,7 +56,6 @@ var specimen_storage: Dictionary = {"vhor_keth":3, "omm_raal":3, "thul_vess":3}
 var next_specimen_id: int = 1
 var last_result: String = ""
 var knowledge: int = 0
-var resonance_slots: Array = [-1,-1,-1]
 
 func reset_game() -> void:
     essence = 0.0
@@ -75,7 +74,6 @@ func reset_game() -> void:
     next_specimen_id = 1
     last_result = ""
     knowledge = 0
-    resonance_slots = [-1,-1,-1]
     save_game()
 
 
@@ -120,9 +118,6 @@ func unlock_storage_slot(species_id: String) -> bool:
 func summon_requirements(species_id: String) -> Dictionary:
     return SUMMON_REQUIREMENTS.get(species_id, {})
 
-func is_specimen_assigned(uid: int) -> bool:
-    return resonance_slots.has(uid)
-
 func _find_specimen(uid: int) -> Dictionary:
     for specimen in specimens:
         if int(specimen.get("uid", -1)) == uid:
@@ -131,13 +126,13 @@ func _find_specimen(uid: int) -> Dictionary:
 
 func _is_specimen_available_for_consumption(uid: int, species_id: String) -> bool:
     var specimen := _find_specimen(uid)
-    return not specimen.is_empty() and str(specimen.get("species", "")) == species_id and not is_specimen_assigned(uid)
+    return not specimen.is_empty() and str(specimen.get("species", "")) == species_id
 
 func eligible_specimen_count(species_id: String) -> int:
     var count := 0
     for specimen in specimens:
         var uid := int(specimen.get("uid", -1))
-        if str(specimen.get("species", "")) == species_id and not is_specimen_assigned(uid):
+        if str(specimen.get("species", "")) == species_id:
             count += 1
     return count
 
@@ -193,63 +188,15 @@ func is_species_unlocked(id: String) -> bool:
         return has_discovered("omm_raal")
     return false
 
-func resonance_unlocked() -> bool:
-    return has_discovered("omm_raal")
-
-func resonance_bonus() -> float:
-    return minf(MAX_RESONANCE_BONUS, _assigned_trait_bonus("Void Resonance", 0.03) + _assigned_trait_bonus("Astral Hunger", 0.05))
-
-func refining_speed_bonus() -> float:
-    return minf(MAX_RESONANCE_BONUS, _assigned_trait_bonus("Unstable Blood", 0.05))
-
-func synthesis_speed_bonus() -> float:
-    return minf(MAX_RESONANCE_BONUS, _assigned_trait_bonus("Buried Memory", 0.05))
-
-func _assigned_trait_bonus(trait_name: String, amount: float) -> float:
-    if not resonance_unlocked():
-        return 0.0
-    var bonus := 0.0
-    for uid in resonance_slots:
-        for specimen in specimens:
-            if int(specimen.get("uid", -1)) == int(uid) and str(specimen.get("trait", "")) == trait_name:
-                bonus += amount
-                break
-    return minf(MAX_RESONANCE_BONUS, bonus)
-
-func trait_description(trait_name: String) -> String:
-    return str(TRAIT_DESCRIPTIONS.get(trait_name, "No known effect"))
-
-func assign_resonance(uid: int, slot: int) -> bool:
-    if not resonance_unlocked() or slot < 0 or slot >= resonance_slots.size():
-        return false
-    var found := false
-    for specimen in specimens:
-        if int(specimen.get("uid", -1)) == uid:
-            found = true
-            break
-    if not found:
-        return false
-    for i in range(resonance_slots.size()):
-        if int(resonance_slots[i]) == uid:
-            resonance_slots[i] = -1
-    resonance_slots[slot] = uid
-    save_game()
-    return true
-
-func clear_resonance(slot: int) -> void:
-    if slot >= 0 and slot < resonance_slots.size():
-        resonance_slots[slot] = -1
-        save_game()
-
 func refining_duration(id: String) -> float:
     if not REAGENTS.has(id):
         return 0.0
-    return float(REAGENTS[id]["seconds"]) * (1.0 - refining_speed_bonus())
+    return float(REAGENTS[id]["seconds"])
 
 func synthesis_duration(id: String) -> float:
     if not RECIPES.has(id):
         return 0.0
-    return float(RECIPES[id]["seconds"]) * (1.0 - synthesis_speed_bonus())
+    return float(RECIPES[id]["seconds"])
 
 func can_refine(id: String) -> bool:
     return REAGENTS.has(id) and is_reagent_unlocked(id) and refining_id == "" and essence >= float(REAGENTS[id]["cost"])
@@ -364,7 +311,7 @@ func fuse_specimen(uid: int, consumed_uids: Array = []) -> bool:
     return true
 
 func production_rate() -> float:
-    return BASE_RATE * pow(RATE_GROWTH, reactor_level - 1) * (1.0 + resonance_bonus())
+    return BASE_RATE * pow(RATE_GROWTH, reactor_level - 1)
 
 func upgrade_cost() -> int:
     return maxi(1, int(ceil(25.0 * pow(COST_GROWTH, reactor_level - 1))))
@@ -440,9 +387,6 @@ func load_game() -> void:
     for specimen in specimens:
         next_specimen_id = maxi(next_specimen_id, int(specimen.get("uid", 0)) + 1)
     knowledge = maxi(0, int(data.get("knowledge", 0)))
-    var saved_slots: Variant = data.get("resonance_slots", [-1,-1,-1])
-    if saved_slots is Array and saved_slots.size() == 3:
-        resonance_slots = saved_slots.duplicate()
     last_result = str(data.get("last_result", ""))
     var saved_at := int(data.get("saved_at", Time.get_unix_time_from_system()))
     var elapsed := clampf(float(int(Time.get_unix_time_from_system()) - saved_at), 0.0, OFFLINE_CAP)
@@ -473,7 +417,6 @@ func save_game() -> void:
         "specimen_storage": specimen_storage,
         "next_specimen_id": next_specimen_id,
         "knowledge": knowledge,
-        "resonance_slots": resonance_slots,
         "last_result": last_result,
         "saved_at": int(Time.get_unix_time_from_system())
     }))
