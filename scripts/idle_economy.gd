@@ -257,7 +257,7 @@ func advance_synthesis(seconds: float) -> void:
         rarity_index = 1
     var power := roundi(float(recipe["power"]) * MULTIPLIERS[rarity_index] * randf_range(0.95, 1.05))
     var first_discovery := not has_discovered(synthesis_id)
-    var trait_pool: Array = SPECIES_TRAITS.get(synthesis_id, ["Void Resonance"])
+    var trait_pool: Array = SPECIES_TRAITS.get(synthesis_id, ["Void Attunement"])
     var specimen := {
         "uid": next_specimen_id,
         "species": synthesis_id,
@@ -359,6 +359,9 @@ func load_game() -> void:
     var saved_specimens: Variant = data.get("specimens", [])
     if saved_specimens is Array:
         specimens = saved_specimens
+        for specimen in specimens:
+            if str(specimen.get("trait", "")) == "Void Resonance":
+                specimen["trait"] = "Void Attunement"
     var saved_discoveries: Variant = data.get("discovered_species", [])
     discovered_species.clear()
     if saved_discoveries is Array:
