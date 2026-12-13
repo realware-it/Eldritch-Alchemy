@@ -2,7 +2,7 @@
 Status: design baseline v0.1 (balance provisional). Scope locked until vertical slice is playable.
 
 ## Core loop
-Idle reactor generates Primordial Essence -> one refinery converts essence to ingredients -> known recipes synthesize species -> higher-tier summons consume explicitly selected specimens from the previous tier -> each new specimen rolls an individual rarity, power and trait -> bestiary records permanent discoveries and manages limited storage -> up to 3 assigned specimens improve production.
+Idle reactor generates Primordial Essence -> one refinery converts essence to ingredients -> known recipes synthesize species -> higher-tier summons consume explicitly selected specimens from the previous tier -> each new specimen rolls an individual rarity, power and trait -> Bestiary records permanent discoveries and detailed creature lore -> Collection manages limited specimen storage and fusion.
 
 ## Goal / acceptance
 Discover Vhor'Keth, Omm'Raal, Thul'Vess; obtain at least one Rare-or-better specimen; reactor level >=10; save/load and capped offline production work. Aim for 60–120 minutes across sessions, subject to playtesting.
@@ -38,22 +38,18 @@ Specimens need persistent unique IDs and data that can later support combat, wit
 ## Specimen storage, sacrifice and fusion
 Each discovered species starts with 3 specimen storage slots. Storage can be expanded independently for each species up to 6 slots. The first, second and third extra slots cost 10, 20 and 30 Forbidden Knowledge respectively.
 Vhor'Keth has no specimen sacrifice requirement. Summoning Omm'Raal consumes 1 explicitly selected Vhor'Keth. Summoning Thul'Vess consumes 2 explicitly selected Omm'Raal. Reagents are also consumed as specified by the recipe.
-The player must select the exact specimens to sacrifice in the Bestiary before the synthesis begins. Specimens assigned to resonance cannot be sacrificed or used as fusion duplicates until cleared. Discoveries are permanent records and remain unlocked even after all specimens of that species are consumed.
+The player must select the exact specimens to sacrifice in the Bestiary before the synthesis begins. Discoveries are permanent records and remain unlocked even after all specimens of that species are consumed.
 Fusion consumes 2 explicitly selected duplicates of the same species to increase a retained target specimen's power by 5%; max five fusions per target. This keeps the target plus two duplicates within the initial three storage slots.
-Three resonance slots unlock after discovering Omm'Raal. A specimen can occupy only one slot.
-
 ## Forbidden Codex interface
-The CODEX button opens one Codex with three internal pages:
-- Bestiary: permanent species discovery records. A species entry remains visible after every specimen has been sacrificed; undiscovered entries are shown as unknown.
+The CODEX button opens one Codex with two internal pages:
+- Bestiary: permanent species discovery records. Tapping a discovered species opens an expanded detail card with its illustration, lore, profile statistics and known genetic traits. A species entry remains visible after every specimen has been sacrificed; undiscovered entries are shown as unknown.
 - Collection: owned specimens, per-species storage capacity, storage expansion, specimen selection and fusion.
-- Resonance: the three active slots, assignment/clearing controls and currently active bonuses.
-Summon sacrifice selection is a temporary selection mode opened from the synthesis recipe. It lists owned specimens and requires explicit confirmation. The same specimen cannot be sacrificed or fused as a duplicate while assigned to resonance.
-Traits are species-specific: Vhor'Keth can roll Void Resonance (+3% Essence) or Unstable Blood (-5% refining time); Omm'Raal can roll Buried Memory (-5% synthesis time) or Astral Hunger (+5% Essence); Thul'Vess can roll Void Resonance, Buried Memory or Astral Hunger.
-Bonuses from assigned specimens are additive; each bonus category is capped at 15%.
+Summon sacrifice selection is a temporary selection mode opened from the synthesis recipe. It lists owned specimens and requires explicit confirmation.
+Traits are species-specific descriptive characteristics in M001; they do not currently activate passive bonuses. The trait formerly named Void Resonance is now called Void Attunement. Trait effects and any future progression system built around them are deferred for a separate redesign.
 
 ## Discovery
 First Vhor'Keth: +10 Knowledge; unlock Astral Residue and Omm'Raal.
-First Omm'Raal: +15 Knowledge; unlock Thul'Vess and resonance slots.
+First Omm'Raal: +15 Knowledge; unlock Thul'Vess.
 First Thul'Vess: +25 Knowledge.
 No Knowledge for duplicates.
 
@@ -65,7 +61,7 @@ M001-A: isometric lab scaffold, camera, machine selection and code-defined machi
 M001-B: idle economy, autosave and capped offline progress (implemented; runtime validation pending).
 M001-C: three reagents, sequential refining and progressive unlocks (implemented; runtime validation pending).
 M001-D: three species, rarity rolls, species-specific traits and discovery rewards (implemented; runtime validation pending).
-M001-E: bestiary, three resonance slots, trait effects and specimen fusion (implemented; runtime validation pending).
+M001-E: Bestiary, Collection, descriptive genetic traits and specimen fusion (implemented; runtime validation pending).
 M001-F: visual effects, audio, responsive mobile layout, balance, regression tests and stable vertical slice (in progress). The simulation clock advances in 5-second steps, shown by a framed occult-pink progress bar. Economy jobs still advance by elapsed seconds, preserving their intended durations. The presentation is being reorganized into a compact horizontal room viewport above the persistent lower interface. The three-room navigation is implemented in source: Reactor, Summon and Synth. Summon contains the Synthesis Chamber and its creature-creation controls; Synth contains the Essence Refinery and the dormant Summoner. Left/right touch swipes and room buttons navigate between rooms; Codex, DEV and audio controls sit below the tick bar. Room-specific backgrounds are wired to bg_reactor.png, bg_summon.png and bg_synthesis.png; Reactor and Summon machine artwork are assigned to their matching rooms. Runtime validation is pending.
 
 ## Open validation
@@ -89,7 +85,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 2. Refining feedback: reagent-colored particles and a small reagent icon/count animation.
 3. Synthesis sequence: pulsing chamber, rotating runes and a short specimen reveal animation with rarity-colored frame.
 - Every synthesis presents a specimen reveal card, including duplicate specimens; first discoveries retain their special Knowledge reward banner. Card frame and rarity text use Common/Uncommon/Rare/Legendary colors, with stronger presentation for Legendary.
-- Original creature artwork is integrated into reveal cards and permanent Bestiary records; species icons appear in Collection and sacrifice/fusion selection lists.
+- Original creature artwork is integrated into reveal cards and permanent Bestiary records; tapping a discovered species opens its expanded lore/profile card. Species icons appear in Collection and sacrifice/fusion selection lists.
 - The reveal card uses the occult frame, a species-tinted ritual circle and atlas-cropped green/purple particle sprites for its burst effect.
 4. Resource HUD: compact animated Essence counter, reagent inventory chips and clear affordability states on recipe buttons.
 5. Laboratory atmosphere: subtle ambient particles, animated emissive details and restrained parallax/depth layers that preserve the continuous floor.
@@ -99,7 +95,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 - F2 — Motion and sound: machine animations, refining/synthesis effects, UI transitions and restrained audio cues.
 - F3 — Visual hierarchy: resource HUD, machine panel consistency, rarity presentation and responsive portrait layout.
 - F4 — Economy validation: costs, production/refining throughput, synthesis pacing, offline completion and save/load regression.
-- F5 — Vertical-slice checkpoint: test all three species, rarity rolls, resonance, window sizing and a complete 60–120 minute progression loop.
+- F5 — Vertical-slice checkpoint: test all three species, rarity rolls, expanded Bestiary detail cards, window sizing and a complete 60–120 minute progression loop.
 - M002 — Research and temporal calibration:
   - Activate the Summoner as a Forbidden Knowledge/research system only after the M001 slice is stable.
   - Add a Chronal Calibration research branch: upgrades can shorten the 5-second simulation interval. Keep the tick clock and its progress indicator synchronized, and preserve real-time economy rates across production, refining and synthesis.
