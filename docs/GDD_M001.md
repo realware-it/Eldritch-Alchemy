@@ -45,7 +45,7 @@ The CODEX button opens one Codex with two internal pages:
 - Bestiary: permanent species discovery records. Tapping a discovered species opens an expanded detail card with its illustration, lore, profile statistics and known genetic traits. A species entry remains visible after every specimen has been sacrificed; undiscovered entries are shown as unknown.
 - Collection: owned specimens, per-species storage capacity, storage expansion, specimen selection and fusion.
 Summon sacrifice selection is a temporary selection mode opened from the synthesis recipe. It lists owned specimens and requires explicit confirmation.
-Traits are species-specific descriptive characteristics in M001; they do not currently activate passive bonuses. The trait formerly named Void Resonance is now called Void Attunement. Trait effects and any future progression system built around them are deferred for a separate redesign.
+Traits are species-specific descriptive characteristics in M001; they do not currently activate passive bonuses. Void Attunement is a descriptive genetic characteristic. Trait effects and any future progression system built around genetic traits are deferred for a separate redesign.
 
 ## Discovery
 First Vhor'Keth: +10 Knowledge; unlock Astral Residue and Omm'Raal.
