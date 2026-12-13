@@ -2,7 +2,7 @@ extends RefCounted
 class_name IdleEconomy
 
 const SAVE_PATH := "user://eldritch_save.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const BASE_SPECIMEN_CAPACITY := 3
 const MAX_SPECIMEN_CAPACITY := 6
 const FUSION_DUPLICATES_REQUIRED := 2
@@ -41,7 +41,7 @@ const TRAIT_DESCRIPTIONS := {
 }
 
 var essence: float = 0.0
-var extractor_level: int = 1
+var reactor_level: int = 1
 var lifetime_essence: float = 0.0
 var offline_earned: float = 0.0
 var autosave_elapsed: float = 0.0
@@ -60,7 +60,7 @@ var resonance_slots: Array = [-1,-1,-1]
 
 func reset_game() -> void:
     essence = 0.0
-    extractor_level = 1
+    reactor_level = 1
     lifetime_essence = 0.0
     offline_earned = 0.0
     autosave_elapsed = 0.0
@@ -364,17 +364,17 @@ func fuse_specimen(uid: int, consumed_uids: Array = []) -> bool:
     return true
 
 func production_rate() -> float:
-    return BASE_RATE * pow(RATE_GROWTH, extractor_level - 1) * (1.0 + resonance_bonus())
+    return BASE_RATE * pow(RATE_GROWTH, reactor_level - 1) * (1.0 + resonance_bonus())
 
 func upgrade_cost() -> int:
-    return maxi(1, int(ceil(25.0 * pow(COST_GROWTH, extractor_level - 1))))
+    return maxi(1, int(ceil(25.0 * pow(COST_GROWTH, reactor_level - 1))))
 
 func buy_upgrade() -> bool:
     var price := upgrade_cost()
     if essence < price:
         return false
     essence -= price
-    extractor_level += 1
+    reactor_level += 1
     save_game()
     return true
 
@@ -403,7 +403,7 @@ func load_game() -> void:
     if version < 1 or version > SAVE_VERSION:
         return
     essence = maxf(0.0, float(data.get("essence", 0.0)))
-    extractor_level = clampi(int(data.get("extractor_level", 1)), 1, 10000)
+    reactor_level = clampi(int(data.get("reactor_level", data.get("extractor_level", 1))), 1, 10000)
     lifetime_essence = maxf(essence, float(data.get("lifetime_essence", essence)))
     var saved_inventory: Variant = data.get("inventory", {})
     if saved_inventory is Dictionary:
@@ -461,7 +461,7 @@ func save_game() -> void:
     file.store_string(JSON.stringify({
         "version": SAVE_VERSION,
         "essence": essence,
-        "extractor_level": extractor_level,
+        "reactor_level": reactor_level,
         "lifetime_essence": lifetime_essence,
         "inventory": inventory,
         "refining_id": refining_id,
