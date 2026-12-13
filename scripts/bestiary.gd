@@ -525,10 +525,9 @@ func _show_species_detail(species_id: String) -> void:
         if str(specimen.get("species", "")) != species_id:
             continue
         var power := int(specimen.get("power", 0))
-        best_power = maxi(best_power, power)
-        var rarity := str(specimen.get("rarity", "Common"))
-        if int(rarity_rank.get(rarity, 0)) > int(rarity_rank.get(best_rarity, -1)):
-            best_rarity = rarity
+        if best_specimen.is_empty() or power > best_power:
+            best_power = power
+            best_rarity = str(specimen.get("rarity", "Common"))
             best_specimen = specimen
 
     detail_title.text = str(recipe.get("name", "UNKNOWN ENTITY")).to_upper()
