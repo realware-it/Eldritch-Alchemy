@@ -54,7 +54,7 @@ var reactor_y_input: SpinBox
 var detail: VBoxContainer
 var title_label: Label
 var info_label: Label
-var chosen := "Reactor"
+var chosen := ""
 var economy = preload("res://scripts/idle_economy.gd").new()
 var essence_label: Label
 var rate_label: Label
@@ -119,7 +119,6 @@ func _ready() -> void:
     _build_ui()
     _setup_music()
     _setup_sfx()
-    _choose("Reactor")
     _set_room(0, false)
     _refresh_economy()
 
@@ -265,7 +264,7 @@ func _build_ui() -> void:
         room_button.text = ["REACTOR", "SUMMON", "SYNTH"][room_index]
         room_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         room_button.custom_minimum_size.y = 58
-        var room_accents := [Color("39d9c3"), Color("e47783"), Color("b58bea")]
+        var room_accents := [Color("39ff72"), Color("ff3434"), Color("39ff72")]
         _style_choice_button(room_button, room_accents[room_index])
         room_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
         room_button.add_theme_font_size_override("font_size", 15)
@@ -976,13 +975,7 @@ func _set_room(room_index: int, play_sound: bool = true) -> void:
     room_name_label.text = str(ROOMS[room_index]["name"])
     world.call("set_machines", _machines_for_room(room_index))
     world.call("set_room_background", str(ROOMS[room_index]["background"]))
-    match str(ROOMS[room_index]["id"]):
-        "reactor":
-            _choose("Reactor")
-        "summoning":
-            _choose("SynthesisChamber")
-        "synthesis":
-            _choose("Summoner")
+    _choose("")
 
 
 func _navigate_room(direction: int) -> void:
@@ -992,21 +985,30 @@ func _navigate_room(direction: int) -> void:
 
 
 func _choose(id:String)->void:
-    if chosen != id:
+    if chosen != id and id != "":
         play_sfx("select")
-    chosen=id
+    chosen = id
     for control in reactor_controls:
         control.visible = id == "Reactor"
     for control in refinery_controls:
         control.visible = id == "SynthesisChamber"
     for control in synthesis_controls:
         control.visible = id == "SynthesisChamber"
+    if id == "":
+        title_label.text = "NO MACHINE SELECTED"
+        info_label.text = "Tap a machine to inspect it."
+        world.call("select_machine", "")
+        return
     for item in machines:
         if item["id"] == id:
             title_label.text = item["name"].to_upper()
             info_label.text = item["desc"]
             world.call("select_machine",id)
             return
+
+
+func _toggle_machine_selection(id:String)->void:
+    _choose("" if chosen == id else id)
 
 
 func _load_machine_layout() -> void:
@@ -1038,7 +1040,7 @@ func _apply_reactor_coordinates() -> void:
     if current_room_index == 0:
         world.call("set_machines", _machines_for_room(current_room_index))
         world.call("set_reactor_life", true)
-        world.call("select_machine", "Reactor")
+        world.call("select_machine", chosen)
     _save_machine_layout()
     _show_feedback("REACTOR POSITION: X %.0f • Y %.0f" % [new_position.x, new_position.y], Color("69d9c8"))
 
@@ -1085,7 +1087,7 @@ func _begin_machine_drag(screen_position: Vector2) -> void:
     drag_candidate_id = clicked_machine
     drag_start_screen = screen_position
     drag_start_machine_position = _machine_position_for(clicked_machine)
-    _choose(clicked_machine)
+    _toggle_machine_selection(clicked_machine)
 
 
 func _update_machine_drag(screen_position: Vector2) -> void:
@@ -1695,7 +1697,6 @@ func _reset_game() -> void:
     cam.position = Vector2.ZERO
     cam.zoom = Vector2.ONE
     _set_room(0, false)
-    _choose("Reactor")
     _refresh_economy()
     _show_feedback("NEW EXPERIMENT STARTED", Color("ff7777"))
 
