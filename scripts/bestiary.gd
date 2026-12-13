@@ -480,9 +480,11 @@ func _set_mouse_filter_recursive(control: Control) -> void:
 
 
 func _on_species_record_input(event: InputEvent, species_id: String) -> void:
-    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-        _show_species_detail(species_id)
-        accept_event()
+    if event is InputEventMouseButton:
+        var mouse_event := event as InputEventMouseButton
+        if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+            _show_species_detail(species_id)
+            accept_event()
 
 
 func _show_species_detail(species_id: String) -> void:
