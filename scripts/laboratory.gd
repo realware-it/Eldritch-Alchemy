@@ -11,10 +11,10 @@ var background_sprite: Sprite2D
 var SPRITES: Dictionary = {}
 # Final sprite heights in world pixels. Adjust each value independently to resize a machine.
 const SPRITE_HEIGHTS := {
-    "Reactor": 276.0,
-    "Extractor": 190.0,
-    "SynthesisChamber": 205.0,
-    "Summoner": 220.0
+    "Reactor": 552.0,
+    "Extractor": 285.0,
+    "SynthesisChamber": 307.5,
+    "Summoner": 330.0
 }
 
 # Machine positions are defined centrally in main.gd.
@@ -48,16 +48,14 @@ func _load_machine_textures() -> void:
         "Summoner": "res://assets/machines/summoner.png"
     }
     for kind in paths:
-        var image := Image.load_from_file(paths[kind])
-        if image == null or image.is_empty():
-            push_warning("Unable to load machine image: " + paths[kind])
+        var texture := ResourceLoader.load(paths[kind]) as Texture2D
+        if texture == null:
+            push_warning("Unable to load imported machine texture: " + paths[kind])
             continue
-        SPRITES[kind] = ImageTexture.create_from_image(image)
-    var bg_image := Image.load_from_file("res://assets/lab/bg_reactor.png")
-    if bg_image != null and not bg_image.is_empty():
-        LAB_BACKGROUND = ImageTexture.create_from_image(bg_image)
-    else:
-        push_warning("Unable to load laboratory background image.")
+        SPRITES[kind] = texture
+    LAB_BACKGROUND = ResourceLoader.load("res://assets/lab/bg_reactor.png") as Texture2D
+    if LAB_BACKGROUND == null:
+        push_warning("Unable to load imported laboratory background texture.")
 
 
 func _setup_background() -> void:
@@ -102,11 +100,11 @@ func set_room_background(path: String) -> void:
     if not FileAccess.file_exists(selected_path):
         push_warning("No available room background for: " + path)
         return
-    var image := Image.load_from_file(selected_path)
-    if image == null or image.is_empty():
-        push_warning("Unable to load room background: " + selected_path)
+    var texture := ResourceLoader.load(selected_path) as Texture2D
+    if texture == null:
+        push_warning("Unable to load imported room background texture: " + selected_path)
         return
-    LAB_BACKGROUND = ImageTexture.create_from_image(image)
+    LAB_BACKGROUND = texture
     if background_sprite != null:
         background_sprite.texture = LAB_BACKGROUND
         _fit_background()
