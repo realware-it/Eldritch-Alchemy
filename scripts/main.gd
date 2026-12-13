@@ -974,7 +974,7 @@ func _set_room(room_index: int, play_sound: bool = true) -> void:
         "reactor":
             _choose("Reactor")
         "summoning":
-            _choose("SynthesisChamber")
+            _choose("Summoner")
         "synthesis":
             _choose("Extractor")
 
