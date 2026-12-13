@@ -1417,7 +1417,7 @@ func _refresh_economy() -> void:
         reactor_controls.append(level_label)
     if essence_label != null and is_instance_valid(essence_label):
         essence_label.text = _format_number(economy.essence) + " ESS"
-    level_label.text = "REACTOR LV. %d" % economy.extractor_level
+    level_label.text = "REACTOR LV. %d" % economy.reactor_level
     rate_label.text = "PRODUCTION  %s / SEC" % _format_number(economy.production_rate())
     upgrade_button.text = "UPGRADE REACTOR  (%s)" % _format_number(float(economy.upgrade_cost()))
     upgrade_button.disabled = economy.essence < economy.upgrade_cost()
@@ -1566,7 +1566,7 @@ func _dev_add_reagents() -> void:
 
 
 func _dev_add_levels() -> void:
-    economy.extractor_level = mini(economy.extractor_level + 10, 10000)
+    economy.reactor_level = mini(economy.reactor_level + 10, 10000)
     economy.save_game()
     _refresh_economy()
     _show_feedback("REACTOR +10 LEVELS", GREEN)
@@ -1879,7 +1879,7 @@ func _start_refining(id:String) -> void:
 
 func _buy_upgrade() -> void:
     if economy.buy_upgrade():
-        _show_feedback("REACTOR UPGRADED  •  LEVEL %d" % economy.extractor_level, GREEN)
+        _show_feedback("REACTOR UPGRADED  •  LEVEL %d" % economy.reactor_level, GREEN)
         play_sfx("upgrade")
         _refresh_economy()
     else:
