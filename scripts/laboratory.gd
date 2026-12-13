@@ -9,7 +9,12 @@ var sprite_home_positions: Dictionary = {}
 var LAB_BACKGROUND: Texture2D
 var background_sprite: Sprite2D
 var SPRITES: Dictionary = {}
-const SPRITE_HEIGHTS := {"Reactor": 230.0, "Extractor": 155.0, "Tank": 170.0}
+const SPRITE_HEIGHTS := {
+    "Reactor": 276.0,
+    "Extractor": 190.0,
+    "SynthesisChamber": 205.0,
+    "Summoner": 220.0
+}
 
 # Machine positions are defined centrally in main.gd.
 func _machine_position(item: Dictionary) -> Vector2:
@@ -38,7 +43,8 @@ func _load_machine_textures() -> void:
     var paths := {
         "Reactor": "res://assets/lab/reactor.png",
         "Extractor": "res://assets/machines/essence_refinery.png",
-        "Tank": "res://assets/machines/summoner.png"
+        "SynthesisChamber": "res://assets/machines/systenesis_chamber.png",
+        "Summoner": "res://assets/machines/summoner.png"
     }
     for kind in paths:
         var image := Image.load_from_file(paths[kind])
