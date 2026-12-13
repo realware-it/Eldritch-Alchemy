@@ -1529,7 +1529,7 @@ func _refresh_machine_states() -> void:
         return
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
     world.call("set_reactor_life", true)
-    var chamber_active := economy.refining_id != "" or economy.synthesis_id != ""
+    var chamber_active: bool = bool(economy.refining_id != "" or economy.synthesis_id != "")
     var chamber_color := Color("d64b68") if economy.refining_id != "" else Color("b47ae8")
     world.call("set_machine_activity", "SynthesisChamber", chamber_active, chamber_color, float(machine_completion_flash.get("SynthesisChamber", 0.0)))
     world.call("set_machine_activity", "Summoner", false, Color("ff668f"), 0.0)
