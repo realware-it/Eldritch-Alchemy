@@ -34,7 +34,6 @@ const SPECIES_TRAITS := {
 }
 const TRAIT_DESCRIPTIONS := {
     "Void Attunement": "Its tissues vibrate faintly near primordial essence.",
-    "Void Resonance": "Its tissues vibrate faintly near primordial essence.",
     "Unstable Blood": "Its blood shifts between liquid and crystalline states.",
     "Buried Memory": "Fragments of an older consciousness surface in its dreams.",
     "Astral Hunger": "It reacts to distant stars as if sensing a source of nourishment."
