@@ -17,7 +17,7 @@ Lovecraftian incremental alchemy game built with Godot 4.6. Development branch: 
 - Specimen rarity, power, species-specific traits and permanent Forbidden Knowledge.
 - Codex with Bestiary, Collection, Resonance, specimen sacrifice and fusion.
 - Three resonance slots and specimen bonuses.
-- Three-room presentation: Reactor, Summon and Synth. Summon retains the former synthesis/creature-creation interface; Synth retains the former Workshop refinery interface and Grimoire.
+- Three-room presentation: Reactor, Summon and Synth. Summon hosts the Synthesis Chamber and creature-creation interface; Synth hosts the Essence Refinery and the dormant Summoner.
 - Touch swipe and navigation buttons switch rooms; Codex, DEV and audio controls remain available in the main interface.
 - DEV tools include adjustable Reactor X/Y world coordinates; any visible machine can be dragged to a new position, saved automatically, and retained between sessions.
 - Room artwork: `assets/lab/bg_reactor.png`, `assets/lab/bg_summon.png` and `assets/lab/bg_synthesis.png`. Reactor uses `assets/lab/reactor.png`; Summon uses `assets/machines/summoner.png`.
