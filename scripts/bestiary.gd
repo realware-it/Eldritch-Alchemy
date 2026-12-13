@@ -110,11 +110,10 @@ func _load_art_assets() -> void:
 
 
 func _load_png_texture(path: String) -> Texture2D:
-    var image := Image.load_from_file(path)
-    if image == null or image.is_empty():
-        push_warning("Unable to load image asset: " + path)
-        return null
-    return ImageTexture.create_from_image(image)
+    var texture := ResourceLoader.load(path) as Texture2D
+    if texture == null:
+        push_warning("Unable to load imported texture asset: " + path)
+    return texture
 
 
 func _style_page_tab(tab: Button) -> void:
