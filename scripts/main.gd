@@ -575,27 +575,23 @@ func _build_ui() -> void:
 
     var codex_margin := MarginContainer.new()
     codex_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    codex_margin.add_theme_constant_override("margin_left", 18)
-    codex_margin.add_theme_constant_override("margin_right", 18)
-    codex_margin.add_theme_constant_override("margin_top", 10)
-    codex_margin.add_theme_constant_override("margin_bottom", 20)
+    codex_margin.add_theme_constant_override("margin_left", 14)
+    codex_margin.add_theme_constant_override("margin_right", 14)
+    codex_margin.add_theme_constant_override("margin_top", 8)
+    codex_margin.add_theme_constant_override("margin_bottom", 18)
     root.add_child(codex_margin)
-
-    var codex_center := CenterContainer.new()
-    codex_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    codex_margin.add_child(codex_center)
 
     var codex_bar := Button.new()
     codex_bar.name = "CodexBottomBar"
-    codex_bar.text = "OPEN CODEX"
+    codex_bar.text = "✦   OPEN CODEX   ✦"
     codex_bar.tooltip_text = "Open the Bestiary and specimen collection"
-    codex_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    codex_bar.custom_minimum_size = Vector2(280, 54)
+    codex_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    codex_bar.custom_minimum_size = Vector2(0, 68)
     codex_bar.alignment = HORIZONTAL_ALIGNMENT_CENTER
     _style_choice_button(codex_bar, Color("b58bea"))
-    codex_bar.add_theme_font_size_override("font_size", 16)
+    codex_bar.add_theme_font_size_override("font_size", 19)
     codex_bar.pressed.connect(_open_bestiary)
-    codex_center.add_child(codex_bar)
+    codex_margin.add_child(codex_bar)
 
 
 func _build_discovery_overlay() -> void:
