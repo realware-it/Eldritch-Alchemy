@@ -8,8 +8,8 @@ const GREEN := Color("75df97")
 const GAME_TICK := 5.0
 const ROOMS := [
     {"id":"reactor", "name":"REACTOR", "machines":["Reactor"], "background":"res://assets/lab/bg_reactor.png"},
-    {"id":"summoning", "name":"SUMMON", "machines":["Summoner"], "background":"res://assets/lab/bg_summon.png"},
-    {"id":"synthesis", "name":"SYNTH", "machines":["Extractor","SynthesisChamber"], "background":"res://assets/lab/bg_synthesis.png"}
+    {"id":"summoning", "name":"SUMMON", "machines":["SynthesisChamber"], "background":"res://assets/lab/bg_summon.png"},
+    {"id":"synthesis", "name":"SYNTH", "machines":["Extractor","Summoner"], "background":"res://assets/lab/bg_synthesis.png"}
 ]
 const BESTIARY_SCRIPT = preload("res://scripts/bestiary.gd")
 var creature_textures: Dictionary = {}
@@ -974,7 +974,7 @@ func _set_room(room_index: int, play_sound: bool = true) -> void:
         "reactor":
             _choose("Reactor")
         "summoning":
-            _choose("Summoner")
+            _choose("SynthesisChamber")
         "synthesis":
             _choose("Extractor")
 
