@@ -55,7 +55,7 @@ Use this checklist in Godot 4.6 after pulling the latest `develop` branch. Recor
 ## 6. Audio, effects and final regression
 - [ ] Music settings independently control music and sound effects.
 - [ ] Click, select, refine, synthesis, discovery, upgrade and error SFX play at sensible volume.
-- [ ] Reactor, Refinery and Summoner show their active visual states.
+- [ ] Reactor, Refinery and Synthesis Chamber show their active visual states; Summoner remains dormant in Synth.
 - [ ] Completion effects appear at the correct machine.
 - [ ] No machine or particle effect causes a visible performance drop.
 - [ ] Complete a fresh progression run through all three species and record elapsed play time.
