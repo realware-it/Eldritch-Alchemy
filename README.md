@@ -15,8 +15,8 @@ Lovecraftian incremental alchemy game built with Godot 4.6. Development branch: 
   - Omm'Raal unlocks after discovering Vhor'Keth.
   - Thul'Vess unlocks after discovering Omm'Raal.
 - Specimen rarity, power, species-specific traits and permanent Forbidden Knowledge.
-- Codex with Bestiary, Collection, Resonance, specimen sacrifice and fusion.
-- Three resonance slots and specimen bonuses.
+- Codex with Bestiary and Collection, specimen sacrifice and fusion.
+- Expanded creature detail cards with lore, profile data and genetic traits; traits are descriptive in M001 and have no active slot/bonus system.
 - Three-room presentation: Reactor, Summon and Synth. Summon hosts the Synthesis Chamber and creature-creation interface; Synth hosts the Essence Refinery and the dormant Summoner.
 - Touch swipe and navigation buttons switch rooms; Codex, DEV and audio controls remain available in the main interface.
 - DEV tools include adjustable Reactor X/Y world coordinates; any visible machine can be dragged to a new position, saved automatically, and retained between sessions.
@@ -35,6 +35,6 @@ Game progress is stored locally in `user://eldritch_save.json`. Machine placemen
 
 ## Validation status
 
-The M001 economy, save/offline flow, specimen progression, Codex, effects and room-navigation shell are implemented in source but still require local Godot runtime testing. Validate save/load migration, offline completion, unlock progression, fusion consumption, resonance effects, room swipe/navigation, background fitting, reactor coordinate placement, responsive layout and a complete progression loop before calling the vertical slice stable.
+The M001 economy, save/offline flow, specimen progression, Codex, effects and room-navigation shell are implemented in source but still require local Godot runtime testing. Validate save/load migration, offline completion, unlock progression, fusion consumption, creature detail cards, room swipe/navigation, background fitting, reactor coordinate placement, responsive layout and a complete progression loop before calling the vertical slice stable.
 
 See `docs/GDD_M001.md` for the design baseline, `docs/TEST_CHECKLIST_M001.md` for the runtime test sequence, and `docs/ROOM_BACKGROUND_PROMPTS.md` for room background prompts.
