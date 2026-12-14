@@ -296,8 +296,7 @@ func _refresh_bestiary_page() -> void:
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
-        _make_creature_record_card(species_id, discovered, count, best_power, record_index + 1)
-    _add_card_label(listing, "A discovered species remains in this archive even when every specimen has been sacrificed.", 12, Color("c9bfd4"))
+        _make_creature_record_card(species_id, discovered, count, best_power, record_index + 1)    _add_card_label(listing, "A discovered species remains in this archive even when every specimen has been sacrificed.", 12, Color("c9bfd4"))
 
 func _make_creature_record_card(species_id: String, discovered: bool, count: int, best_power: int, record_number: int) -> void:
     var meta: Dictionary = SPECIES_META[species_id]
@@ -452,7 +451,7 @@ func _build_detail_overlay() -> void:
 
     # Frame enlarged by 25% compared with the previous 340px card.
     var card := PanelContainer.new()
-    card.custom_minimum_size = Vector2(400, 700)
+    card.custom_minimum_size = Vector2(425, 700)
     card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
     card_style.bg_color = Color("11101a")
@@ -517,8 +516,7 @@ void fragment() {
         a = max(a, texture(TEXTURE, UV + vec2(-px.x, 0.0)).a);
         a = max(a, texture(TEXTURE, UV + vec2(0.0, px.y)).a);
         a = max(a, texture(TEXTURE, UV + vec2(0.0, -px.y)).a);
-        a = max(a, texture(TEXTURE, UV + vec2(px.x, px.y)).a);        a = max(a, texture(TEXTURE, UV + vec2(-px.x, px.y)).a);
-        a = max(a, texture(TEXTURE, UV + vec2(px.x, -px.y)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(px.x, px.y)).a);        a = max(a, texture(TEXTURE, UV + vec2(-px.x, px.y)).a);        a = max(a, texture(TEXTURE, UV + vec2(px.x, -px.y)).a);
         a = max(a, texture(TEXTURE, UV + vec2(-px.x, -px.y)).a);
         COLOR = vec4(outline_color.rgb, outline_color.a * step(0.01, a));
     }
@@ -677,8 +675,7 @@ func _refresh_collection_page() -> void:
         discovered_count += 1
         var meta: Dictionary = SPECIES_META[species_id]
         var count: int = int(economy.specimen_count(species_id))        var capacity: int = int(economy.specimen_capacity(species_id))
-        var card: VBoxContainer = _make_card(meta["color"])
-        _add_card_label(card, "%s  •  %d/%d" % [economy.RECIPES[species_id]["name"], count, capacity], 16, meta["color"], true)
+        var card: VBoxContainer = _make_card(meta["color"])        _add_card_label(card, "%s  •  %d/%d" % [economy.RECIPES[species_id]["name"], count, capacity], 16, meta["color"], true)
         var best_power: int = 0
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
