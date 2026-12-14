@@ -1222,16 +1222,20 @@ func _show_synthesis_info(species_id: String) -> void:
             economy.RECIPES[required_species]["name"],
             economy.eligible_specimen_count(required_species)
         ])
-    var details := "%s\n\nREAGENTS\n%s\n\nSACRIFICE\n%s\n\nTIME: %.0f sec   •   POWER: %d" % [
+    var can_summon: bool = economy.can_prepare_synthesis(species_id)
+    var status_text := "READY TO SUMMON" if can_summon else _synthesis_block_reason(species_id)
+    var details := "%s\n\nREAGENTS\n%s\n\nSACRIFICE\n%s\n\nTIME: %.0f sec   •   POWER: %d\n\nSTATUS\n%s" % [
         str(recipe["name"]).to_upper(),
         "\n".join(ingredient_lines),
         "None required" if sacrifice_lines.is_empty() else "\n".join(sacrifice_lines),
         economy.synthesis_duration(species_id),
-        int(recipe["power"])
+        int(recipe["power"]),
+        status_text
     ]
     synthesis_info_label.text = details
-    synthesis_action_button.disabled = economy.synthesis_id != "" or not economy.can_prepare_synthesis(species_id)
-    synthesis_action_button.text = "CHAMBER BUSY" if economy.synthesis_id != "" else ("SUMMON SPECIMEN" if not synthesis_action_button.disabled else "REQUIREMENTS NOT MET")
+    synthesis_action_button.disabled = economy.synthesis_id != "" or not can_summon
+    synthesis_action_button.text = "CHAMBER BUSY" if economy.synthesis_id != "" else ("SUMMON SPECIMEN" if can_summon else "REQUIREMENTS NOT MET")
+    synthesis_action_button.tooltip_text = "All requirements met." if can_summon else status_text
     synthesis_info_popup.popup_centered()
     play_sfx("select")
 
@@ -1443,9 +1447,12 @@ func _refresh_economy() -> void:
         var refining_recipe: Dictionary = economy.REAGENTS[economy.refining_id]
         var refining_total: float = economy.refining_duration(economy.refining_id)
         var refining_left: float = maxf(0.0, economy.refining_remaining)
-        refining_label.text = "REFINING: %s  %.0fs" % [refining_recipe["name"], ceil(refining_left)]
         refining_progress.max_value = refining_total
         refining_progress.value = clampf(refining_total - refining_left, 0.0, refining_total)
+        var refining_percent := roundi((refining_progress.value / maxf(1.0, refining_total)) * 100.0)
+        refining_label.text = "REFINING  •  %s  •  %ds LEFT  •  %d%%" % [
+            str(refining_recipe["name"]).to_upper(), ceili(refining_left), refining_percent
+        ]
         var refining_color := Color("c83d58")
         if economy.refining_id == "sepulchral_salts":
             refining_color = Color("a879d6")
@@ -1456,7 +1463,7 @@ func _refresh_economy() -> void:
         refining_fill.set_corner_radius_all(3)
         refining_progress.add_theme_stylebox_override("fill", refining_fill)
     else:
-        refining_label.text = "REFINERY READY"
+        refining_label.text = "REFINERY READY  •  SELECT A REAGENT"
         refining_progress.value = 0.0
     reagent_inventory_label.text = "REAGENTS  •  ICHOR %d  |  SALTS %d  |  RESIDUE %d" % [
         int(economy.inventory["void_ichor"]),
@@ -1471,11 +1478,21 @@ func _refresh_economy() -> void:
         # Lock every reagent choice while a batch is running; keep the active one visibly glowing.
         button.disabled = not unlocked or refinery_busy
         _set_button_activity_glow(button, reagent_colors_for_id(str(id)), is_active)
+        var short_name: String = _reagent_short_name(str(id))
         if not unlocked:
             button.text = "RESIDUE\nLOCKED"
             button.tooltip_text = "Discover Vhor'Keth to unlock Astral Residue."
+        elif is_active:
+            button.text = "%s\nIN PROGRESS" % short_name
+            button.tooltip_text = "Currently refining %s • %.0f seconds remaining." % [
+                economy.REAGENTS[id]["name"], maxf(0.0, economy.refining_remaining)
+            ]
+        elif refinery_busy:
+            button.text = "%s\nWAIT" % short_name
+            button.tooltip_text = "Refinery busy with %s. Wait for the current batch to finish." % [
+                economy.REAGENTS[economy.refining_id]["name"]
+            ]
         else:
-            var short_name: String = _reagent_short_name(str(id))
             button.text = "%s\n%d • %d ESS" % [
                 short_name, int(economy.inventory[id]), int(economy.REAGENTS[id]["cost"])
             ]
@@ -1491,10 +1508,15 @@ func _refresh_economy() -> void:
             var synthesis_recipe: Dictionary = economy.RECIPES[economy.synthesis_id]
             var synthesis_total: float = economy.synthesis_duration(economy.synthesis_id)
             var synthesis_left: float = maxf(0.0, economy.synthesis_remaining)
-            synthesis_label.text = "SYNTHESIZING: %s  %.0fs" % [synthesis_recipe["name"], ceil(synthesis_left)]
             if synthesis_progress != null and is_instance_valid(synthesis_progress):
                 synthesis_progress.max_value = synthesis_total
                 synthesis_progress.value = clampf(synthesis_total - synthesis_left, 0.0, synthesis_total)
+            var synthesis_percent := 0
+            if synthesis_progress != null and is_instance_valid(synthesis_progress):
+                synthesis_percent = roundi((synthesis_progress.value / maxf(1.0, synthesis_total)) * 100.0)
+            synthesis_label.text = "SYNTHESIZING  •  %s  •  %ds LEFT  •  %d%%" % [
+                str(synthesis_recipe["name"]).to_upper(), ceili(synthesis_left), synthesis_percent
+            ]
         elif economy.last_result != "":
             if synthesis_progress != null and is_instance_valid(synthesis_progress):
                 synthesis_progress.value = 0.0
@@ -1510,17 +1532,30 @@ func _refresh_economy() -> void:
     for id in synthesis_buttons:
         var button: Button = synthesis_buttons[id]
         var recipe: Dictionary = economy.RECIPES[id]
+        var synthesis_active: bool = economy.synthesis_id == str(id) and economy.synthesis_id != ""
+        var synthesis_busy: bool = economy.synthesis_id != ""
         if not economy.is_species_unlocked(id):
-            var unlock_text := "Discover Vhor'Keth" if id == "omm_raal" else "Discover Omm'Raal"
-            button.text = str(recipe["name"])
+            var unlock_text := "Vhor'Keth" if id == "omm_raal" else "Omm'Raal"
+            button.text = "%s\nLOCKED" % str(recipe["name"])
             button.tooltip_text = "Discover %s to unlock this specimen." % unlock_text
             button.disabled = true
+            _set_button_activity_glow(button, species_colors_for_id(str(id)), false)
             continue
-        button.text = str(recipe["name"])
-        button.disabled = false
-        var synthesis_active: bool = economy.synthesis_id == str(id) and economy.synthesis_id != ""
-        _set_button_activity_glow(button, species_colors_for_id(str(id)), synthesis_active)
-        button.tooltip_text = "Select to inspect ingredients, sacrifice and synthesis time."
+        if synthesis_busy:
+            button.disabled = true
+            button.text = "%s\n%s" % [str(recipe["name"]), "WORKING" if synthesis_active else "WAIT"]
+            button.tooltip_text = "Synthesis Chamber busy with %s. Current specimen is being created." % [
+                economy.RECIPES[economy.synthesis_id]["name"]
+            ]
+            _set_button_activity_glow(button, species_colors_for_id(str(id)), synthesis_active)
+        else:
+            button.disabled = false
+            button.text = str(recipe["name"])
+            var can_summon: bool = economy.can_prepare_synthesis(str(id))
+            button.tooltip_text = "READY • Select to inspect requirements." if can_summon else (
+                _synthesis_block_reason(str(id)) + " • Select to inspect requirements."
+            )
+            _set_button_activity_glow(button, species_colors_for_id(str(id)), false)
 
     _refresh_machine_states()
 
@@ -1847,16 +1882,22 @@ func _synthesis_block_reason(id: String) -> String:
     if not economy.can_receive_specimen(id):
         return "STORAGE FULL  •  UNLOCK AN EXTRA BESTIARY SLOT"
     var needs: Dictionary = economy.RECIPES[id]["needs"]
-    for reagent in needs:
-        if int(economy.inventory.get(reagent, 0)) < int(needs[reagent]):
-            return "NOT ENOUGH REAGENTS"
+    for reagent_id in needs:
+        var owned := int(economy.inventory.get(reagent_id, 0))
+        var required := int(needs[reagent_id])
+        if owned < required:
+            return "NEED %d MORE %s  •  HAVE %d / %d" % [
+                required - owned, str(economy.REAGENTS[reagent_id]["name"]).to_upper(), owned, required
+            ]
     var requirements: Dictionary = economy.summon_requirements(id)
     for species_id in requirements:
-        if economy.eligible_specimen_count(species_id) < int(requirements[species_id]):
-            return "NEED %d UNASSIGNED %s IN THE BESTIARY" % [
-                int(requirements[species_id]), economy.RECIPES[species_id]["name"]
+        var available := economy.eligible_specimen_count(species_id)
+        var required_count := int(requirements[species_id])
+        if available < required_count:
+            return "NEED %d %s SPECIMEN(S)  •  %d AVAILABLE" % [
+                required_count, str(economy.RECIPES[species_id]["name"]).to_upper(), available
             ]
-    return "SYNTHESIS NOT AVAILABLE"
+    return "READY TO SUMMON"
 
 func _select_refining(id: String) -> void:
     selected_reagent_id = id
@@ -1890,10 +1931,14 @@ func _start_refining(id:String) -> void:
         play_sfx("start")
         _refresh_economy()
     elif economy.refining_id != "":
-        _show_feedback("REFINERY IS BUSY", Color("ed8a8a"))
+        var active_name: String = str(economy.REAGENTS[economy.refining_id]["name"])
+        _show_feedback("REFINERY BUSY  •  %s IN PROGRESS" % active_name.to_upper(), Color("ed8a8a"))
         play_sfx("error")
     else:
-        _show_feedback("NOT ENOUGH ESSENCE", Color("ed8a8a"))
+        var required_cost := int(economy.REAGENTS[id]["cost"])
+        _show_feedback("NEED %s ESSENCE  •  HAVE %s" % [
+            _format_number(float(required_cost)), _format_number(economy.essence)
+        ], Color("ed8a8a"))
         play_sfx("error")
 
 func _buy_upgrade() -> void:
@@ -1902,7 +1947,9 @@ func _buy_upgrade() -> void:
         play_sfx("upgrade")
         _refresh_economy()
     else:
-        _show_feedback("NOT ENOUGH ESSENCE", Color("ed8a8a"))
+        _show_feedback("UPGRADE NEEDS %s ESSENCE  •  HAVE %s" % [
+            _format_number(float(economy.upgrade_cost())), _format_number(economy.essence)
+        ], Color("ed8a8a"))
         play_sfx("error")
 
 func _notification(what: int) -> void:
