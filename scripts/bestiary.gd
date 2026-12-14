@@ -428,10 +428,10 @@ func _build_detail_overlay() -> void:
 
     var scroll := ScrollContainer.new()
     scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    scroll.offset_left = 12
-    scroll.offset_top = 12
-    scroll.offset_right = -12
-    scroll.offset_bottom = -12
+    scroll.offset_left = 8
+    scroll.offset_top = 8
+    scroll.offset_right = -8
+    scroll.offset_bottom = -8
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     detail_overlay.add_child(scroll)
 
@@ -441,9 +441,9 @@ func _build_detail_overlay() -> void:
     scroll.add_child(center)
 
     var content := VBoxContainer.new()
-    content.custom_minimum_size.x = 400
+    content.custom_minimum_size.x = 361
     content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    content.add_theme_constant_override("separation", 9)
+    content.add_theme_constant_override("separation", 5)
     center.add_child(content)
 
     var header := HBoxContainer.new()
@@ -466,20 +466,20 @@ func _build_detail_overlay() -> void:
     detail_title = Label.new()
     detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    detail_title.add_theme_font_size_override("font_size", 25)
+    detail_title.add_theme_font_size_override("font_size", 23)
     detail_title.add_theme_color_override("font_color", Color("f0dfb8"))
     content.add_child(detail_title)
 
     detail_subtitle = Label.new()
     detail_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     detail_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    detail_subtitle.add_theme_font_size_override("font_size", 14)
+    detail_subtitle.add_theme_font_size_override("font_size", 13)
     detail_subtitle.add_theme_color_override("font_color", Color("c9bfd4"))
     content.add_child(detail_subtitle)
 
-    # Frame enlarged by 25% compared with the previous 340px card.
+    # Card reduced by 15%; only the creature portrait is enlarged below.
     var card := PanelContainer.new()
-    card.custom_minimum_size = Vector2(425, 700)
+    card.custom_minimum_size = Vector2(361, 595)
     card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
     card_style.bg_color = Color("11101a")
@@ -504,7 +504,7 @@ func _build_detail_overlay() -> void:
     frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
     surface.add_child(frame)
 
-    # Portrait is 25% taller than the previous 170px display; outline is temporary.
+    # Keep the portrait's layout footprint and enlarge only its rendered creature by 35%.
     var portrait_center := CenterContainer.new()
     portrait_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     portrait_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -512,6 +512,7 @@ func _build_detail_overlay() -> void:
 
     detail_art = TextureRect.new()
     detail_art.custom_minimum_size = Vector2(280, 212)
+    detail_art.scale = Vector2(1.35, 1.35)
     detail_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     detail_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     detail_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -523,7 +524,7 @@ func _build_detail_overlay() -> void:
     # Descriptions and specimen data live below the card, outside its frame.
     detail_body = VBoxContainer.new()
     detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    detail_body.add_theme_constant_override("separation", 7)
+    detail_body.add_theme_constant_override("separation", 3)
     content.add_child(detail_body)
 
 
@@ -572,6 +573,41 @@ func _on_species_record_input(event: InputEvent, species_id: String) -> void:
             accept_event()
 
 
+func _add_info_row(parent: VBoxContainer, field_name: String, info: String, value_color: Color = Color("e2d9e8"), font_size: int = 15) -> void:
+    var row := HBoxContainer.new()
+    row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_theme_constant_override("separation", 8)
+    parent.add_child(row)
+
+    var field := Label.new()
+    field.text = field_name.to_upper() + ":"
+    field.custom_minimum_size.x = 118
+    field.add_theme_font_size_override("font_size", font_size)
+    field.add_theme_color_override("font_color", Color("c2a16b"))
+    field.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+    row.add_child(field)
+
+    var value := Label.new()
+    value.text = info
+    value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    value.add_theme_font_size_override("font_size", font_size)
+    value.add_theme_color_override("font_color", value_color)
+    row.add_child(value)
+
+
+func _add_lore_block(parent: VBoxContainer, lore: String) -> void:
+    var label := Label.new()
+    label.text = lore
+    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    label.add_theme_font_size_override("font_size", 14)
+    label.add_theme_color_override("font_color", Color("c9bfd4"))
+    parent.add_child(label)
+
+
 func _show_species_detail(species_id: String) -> void:
     if not SPECIES_META.has(species_id) or not economy.has_discovered(species_id):
         return
@@ -605,32 +641,26 @@ func _show_species_detail(species_id: String) -> void:
         detail_body.remove_child(child)
         child.queue_free()
 
-    _add_card_label(detail_body, "FIELD NOTES", 13, Color("e0bf87"), true)
-    _add_card_label(detail_body, str(meta["description"]), 12, accent)
-    _add_card_label(detail_body, str(meta["lore"]), 12, Color("e2d9e8"))
-    _add_card_label(detail_body, "SPECIMEN PROFILE", 13, Color("e0bf87"), true)
-    _add_card_label(detail_body, "BASE POWER  %d  •  SYNTHESIS TIME  %.0fs" % [
-        int(recipe.get("power", 0)), float(recipe.get("seconds", 0.0))
-    ], 12, Color("f0dfb8"), true)
-    _add_card_label(detail_body, "BEST RECORDED POWER  %d" % best_power, 12, Color("f0dfb8"))
+    _add_info_row(detail_body, "Descrizione", str(meta["description"]), accent, 15)
+    _add_info_row(detail_body, "Potenza base", str(int(recipe.get("power", 0))), Color("f0dfb8"), 15)
+    _add_info_row(detail_body, "Tempo sintesi", "%.0f s" % float(recipe.get("seconds", 0.0)), Color("f0dfb8"), 15)
+    _add_info_row(detail_body, "Miglior potenza", str(best_power), Color("f0dfb8"), 15)
     if not best_specimen.is_empty():
-        _add_card_label(detail_body, "BEST RECORDED SPECIMEN  •  %s" % best_rarity.to_upper(), 11, _rarity_color(best_rarity), true)
-        _add_card_label(detail_body, "TRAIT: %s — %s" % [
-            str(best_specimen.get("trait", "Unknown")),
-            economy.trait_description(str(best_specimen.get("trait", "")))
-        ], 12, Color("c9bfd4"))
-    _add_card_label(detail_body, "KNOWN GENETIC TRAITS", 13, Color("e0bf87"), true)
+        _add_info_row(detail_body, "Rarità record", best_rarity, _rarity_color(best_rarity), 15)
+        var best_trait := str(best_specimen.get("trait", "Unknown"))
+        _add_info_row(detail_body, "Tratto", best_trait + " — " + economy.trait_description(best_trait), accent, 14)
+
     var trait_pool: Array = economy.SPECIES_TRAITS.get(species_id, [])
-    for trait_name in trait_pool:
-        _add_card_label(detail_body, "◆  %s" % str(trait_name), 12, accent, true)
-        _add_card_label(detail_body, economy.trait_description(str(trait_name)), 11, Color("c9bfd4"))
-    _add_card_label(detail_body, "REQUIRED REAGENTS", 13, Color("e0bf87"), true)
+    var trait_names := ", ".join(trait_pool)
+    _add_info_row(detail_body, "Tratti noti", trait_names, accent, 14)
+
     var needs: Dictionary = recipe.get("needs", {})
     var reagent_parts: Array[String] = []
     for reagent_id in needs:
         var reagent_name := str(economy.REAGENTS.get(reagent_id, {}).get("name", reagent_id))
         reagent_parts.append("%d × %s" % [int(needs[reagent_id]), reagent_name])
-    _add_card_label(detail_body, "  •  ".join(reagent_parts), 11, Color("c9bfd4"))
+    _add_info_row(detail_body, "Reagenti", "  •  ".join(reagent_parts), Color("c9bfd4"), 14)
+    _add_lore_block(detail_body, str(meta["lore"]))
 
     detail_overlay.visible = true
     detail_overlay.modulate.a = 0.0
@@ -665,20 +695,14 @@ func _show_specimen_detail(uid: int) -> void:
         detail_body.remove_child(child)
         child.queue_free()
 
-    _add_card_label(detail_body, "SPECIMEN IDENTIFICATION", 13, accent, true)
-    _add_card_label(detail_body, "POWER  %d  •  FUSIONS  %d / %d" % [
-        int(specimen.get("power", 0)),
-        int(specimen.get("fusions", 0)),
-        economy.MAX_FUSIONS
-    ], 13, Color("f0dfb8"), true)
-    _add_card_label(detail_body, "GENETIC TRAIT", 13, Color("e0bf87"), true)
-    _add_card_label(detail_body, trait_name, 12, accent, true)
-    _add_card_label(detail_body, economy.trait_description(trait_name), 12, Color("e2d9e8"))
-    _add_card_label(detail_body, "SPECIES RECORD", 13, Color("e0bf87"), true)
+    _add_info_row(detail_body, "Potenza", str(int(specimen.get("power", 0))), Color("f0dfb8"), 15)
+    _add_info_row(detail_body, "Fusioni", "%d / %d" % [int(specimen.get("fusions", 0)), economy.MAX_FUSIONS], Color("f0dfb8"), 15)
+    _add_info_row(detail_body, "Rarità", rarity, accent, 15)
+    _add_info_row(detail_body, "Tratto", trait_name + " — " + economy.trait_description(trait_name), accent, 14)
     var meta: Dictionary = SPECIES_META.get(species_id, {})
-    _add_card_label(detail_body, str(meta.get("description", "No field notes available.")), 12, Color("c9bfd4"))
-    _add_card_label(detail_body, str(meta.get("lore", "")), 11, Color("e2d9e8"))
-    _add_card_label(detail_body, "BASE SPECIES POWER  %d" % int(recipe.get("power", 0)), 11, Color("b9a9c8"))
+    _add_info_row(detail_body, "Descrizione", str(meta.get("description", "No field notes available.")), Color("c9bfd4"), 15)
+    _add_info_row(detail_body, "Potenza specie", str(int(recipe.get("power", 0))), Color("b9a9c8"), 14)
+    _add_lore_block(detail_body, str(meta.get("lore", "")))
 
     detail_overlay.visible = true
     detail_overlay.modulate.a = 0.0
