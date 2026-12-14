@@ -996,3 +996,11 @@ func _specimen_species(uid: int) -> String:
 
 func _available_duplicate_count(target_uid: int) -> int:
     var target := _find_specimen(target_uid)
+    if target.is_empty():
+        return 0
+    var species_id := str(target.get("species", ""))
+    var count := 0
+    for specimen in economy.specimens:
+        if int(specimen.get("uid", -1)) != target_uid and str(specimen.get("species", "")) == species_id:
+            count += 1
+    return count
