@@ -590,7 +590,7 @@ func _add_info_row(parent: VBoxContainer, field_name: String, info: String, valu
     var value := Label.new()
     value.text = info
     value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
     value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     value.add_theme_font_size_override("font_size", font_size)
     value.add_theme_color_override("font_color", value_color)
@@ -601,7 +601,7 @@ func _add_lore_block(parent: VBoxContainer, lore: String) -> void:
     var label := Label.new()
     label.text = lore
     label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     label.add_theme_font_size_override("font_size", 14)
     label.add_theme_color_override("font_color", Color("c9bfd4"))
