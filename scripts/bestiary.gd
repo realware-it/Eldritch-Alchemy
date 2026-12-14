@@ -117,9 +117,9 @@ func _ready() -> void:
 func _load_art_assets() -> void:
     occult_card_frame_texture = _load_png_texture("res://assets/ui/occult_card_frame.png")
     creature_textures = {
-        "vhor_keth": _load_png_texture("res://assets/creatures/vhor_keth.png"),
-        "omm_raal": _load_png_texture("res://assets/creatures/omm_raal.png"),
-        "thul_vess": _load_png_texture("res://assets/creatures/thul_vess.png")
+        "vhor_keth": _load_png_texture("res://assets/creatures/portraits/vhor_keth.png"),
+        "omm_raal": _load_png_texture("res://assets/creatures/portraits/omm_raal.png"),
+        "thul_vess": _load_png_texture("res://assets/creatures/portraits/thul_vess.png")
     }
     species_icon_textures = {
         "vhor_keth": _load_png_texture("res://assets/icons/vhor_keth_icon.png"),
@@ -859,10 +859,17 @@ func _available_duplicate_count(target_uid: int) -> int:
 
 func _rarity_color(rarity: String) -> Color:
     match rarity:
-        "Uncommon": return Color("9fe6aa")
-        "Rare": return Color("8bbcff")
-        "Legendary": return Color("f4c17d")
-    return Color("f0eaf4")
+        "Garbage": return Color("77727c")
+        "Common": return Color("c1c1c8")
+        "Uncommon": return Color("79c98b")
+        "Rare": return Color("65a9f5")
+        "Epic": return Color("ad78ed")
+        "Legendary": return Color("f0bd58")
+        "Mythic": return Color("ed78b0")
+        "Unique": return Color("f18452")
+        "Divine": return Color("f5e6a1")
+        "Omniversal": return Color("75e8e4")
+    return Color("c1c1c8")
 
 func _select(uid: int) -> void:
     selected_uid = uid
