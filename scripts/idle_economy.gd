@@ -25,8 +25,13 @@ const RECIPES := {
     "omm_raal": {"name":"Omm'Raal","needs":{"astral_residue":2,"void_ichor":1},"seconds":45.0,"power":28},
     "thul_vess": {"name":"Thul'Vess","needs":{"sepulchral_salts":2,"astral_residue":2},"seconds":60.0,"power":65}
 }
-const RARITIES := ["Common","Uncommon","Rare","Legendary"]
-const MULTIPLIERS := [1.0,1.25,1.6,2.2]
+const RARITIES := [
+    "Garbage", "Common", "Uncommon", "Rare", "Epic",
+    "Legendary", "Mythic", "Unique", "Divine", "Omniversal"
+]
+# Base roll weights total 100. These are a first-pass tuning baseline, not final balance.
+const RARITY_WEIGHTS := [34.0, 30.0, 16.0, 9.0, 5.0, 2.5, 1.5, 1.0, 0.8, 0.2]
+const MULTIPLIERS := [0.65, 1.0, 1.2, 1.5, 1.9, 2.5, 3.3, 4.5, 6.0, 10.0]
 const SPECIES_TRAITS := {
     "vhor_keth": ["Void Attunement","Unstable Blood"],
     "omm_raal": ["Buried Memory","Astral Hunger"],
@@ -246,14 +251,14 @@ func advance_synthesis(seconds: float) -> void:
     if synthesis_remaining > 0.0:
         return
     var recipe: Dictionary = RECIPES[synthesis_id]
-    var roll := randf()
-    var rarity_index := 0
-    if roll >= 0.99:
-        rarity_index = 3
-    elif roll >= 0.90:
-        rarity_index = 2
-    elif roll >= 0.65:
-        rarity_index = 1
+    var roll := randf() * 100.0
+    var rarity_index := RARITIES.size() - 1
+    var cumulative_weight := 0.0
+    for i in range(RARITY_WEIGHTS.size()):
+        cumulative_weight += RARITY_WEIGHTS[i]
+        if roll < cumulative_weight:
+            rarity_index = i
+            break
     var power := roundi(float(recipe["power"]) * MULTIPLIERS[rarity_index] * randf_range(0.95, 1.05))
     var first_discovery := not has_discovered(synthesis_id)
     var trait_pool: Array = SPECIES_TRAITS.get(synthesis_id, ["Void Attunement"])
