@@ -44,6 +44,10 @@ const TRAIT_DESCRIPTIONS := {
     "Astral Hunger": "It reacts to distant stars as if sensing a source of nourishment."
 }
 
+func trait_description(trait_name: String) -> String:
+    return str(TRAIT_DESCRIPTIONS.get(trait_name, "No recorded observations are available for this trait."))
+
+
 var essence: float = 0.0
 var reactor_level: int = 1
 var lifetime_essence: float = 0.0
