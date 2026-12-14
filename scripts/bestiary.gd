@@ -257,6 +257,33 @@ func _add_card_label(parent: Control, value: String, size: int, color: Color, is
     parent.add_child(label)
     return label
 
+func _rarity_color(rarity: String) -> Color:
+    var colors := {
+        "Garbage": Color("77727c"),
+        "Common": Color("c1c1c8"),
+        "Uncommon": Color("79c98b"),
+        "Rare": Color("65a9f5"),
+        "Epic": Color("ad78ed"),
+        "Legendary": Color("f0bd58"),
+        "Mythic": Color("ed78b0"),
+        "Unique": Color("f18452"),
+        "Divine": Color("f5e6a1"),
+        "Omniversal": Color("75e8e4")
+    }
+    return colors.get(rarity, Color("c1c1c8"))
+
+
+func _unlock_storage(species_id: String) -> void:
+    if economy.unlock_storage_slot(species_id):
+        economy_changed.emit()
+        refresh()
+
+
+func _select(uid: int) -> void:
+    selected_uid = -1 if selected_uid == uid else uid
+    refresh()
+
+
 func refresh() -> void:
     if listing == null or economy == null:
         return
