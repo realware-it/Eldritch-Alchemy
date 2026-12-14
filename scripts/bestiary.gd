@@ -296,7 +296,8 @@ func _refresh_bestiary_page() -> void:
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
-        _make_creature_record_card(species_id, discovered, count, best_power, record_index + 1)    _add_card_label(listing, "A discovered species remains in this archive even when every specimen has been sacrificed.", 12, Color("c9bfd4"))
+        _make_creature_record_card(species_id, discovered, count, best_power, record_index + 1)
+    _add_card_label(listing, "A discovered species remains in this archive even when every specimen has been sacrificed.", 12, Color("c9bfd4"))
 
 func _make_creature_record_card(species_id: String, discovered: bool, count: int, best_power: int, record_number: int) -> void:
     var meta: Dictionary = SPECIES_META[species_id]
@@ -674,8 +675,10 @@ func _refresh_collection_page() -> void:
             continue
         discovered_count += 1
         var meta: Dictionary = SPECIES_META[species_id]
-        var count: int = int(economy.specimen_count(species_id))        var capacity: int = int(economy.specimen_capacity(species_id))
-        var card: VBoxContainer = _make_card(meta["color"])        _add_card_label(card, "%s  •  %d/%d" % [economy.RECIPES[species_id]["name"], count, capacity], 16, meta["color"], true)
+        var count: int = int(economy.specimen_count(species_id))
+        var capacity: int = int(economy.specimen_capacity(species_id))
+        var card: VBoxContainer = _make_card(meta["color"])
+        _add_card_label(card, "%s  •  %d/%d" % [economy.RECIPES[species_id]["name"], count, capacity], 16, meta["color"], true)
         var best_power: int = 0
         for specimen in economy.specimens:
             if str(specimen.get("species", "")) == species_id:
