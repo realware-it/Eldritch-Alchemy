@@ -629,36 +629,7 @@ func _refresh_collection_page() -> void:
         _add_card_label(listing, "No specimens currently stored. Discovered species remain in the Bestiary.", 13, Color("c9bfd4"))
 
     for specimen in economy.specimens:
-        var uid: int = int(specimen.get("uid", -1))
-        var trait_name: String = str(specimen.get("trait", ""))
-        var rarity: String = str(specimen.get("rarity", "Common"))
-        var accent: Color = _rarity_color(rarity)
-        var card_accent: Color = Color("e0bf87") if uid == selected_uid else accent
-        var card: VBoxContainer = _make_card(card_accent)
-        var entry := Button.new()
-        entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        entry.custom_minimum_size.y = 42
-        var selected_text: String = "  •  SELECTED" if uid == selected_uid else ""
-        entry.text = "%s  #%d   •   %s   •   POWER %d%s" % [
-            specimen.get("name", "Unknown"), uid, rarity, int(specimen.get("power", 0)), selected_text
-        ]
-        entry.add_theme_color_override("font_color", accent)
-        entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        entry.pressed.connect(_select.bind(uid))
-        var specimen_row := HBoxContainer.new()
-        specimen_row.add_theme_constant_override("separation", 8)
-        card.add_child(specimen_row)
-        var specimen_icon := TextureRect.new()
-        specimen_icon.texture = creature_textures.get(str(specimen.get("species", "")))
-        specimen_icon.custom_minimum_size = Vector2(64, 76)
-        specimen_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        specimen_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        specimen_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-        specimen_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        specimen_row.add_child(specimen_icon)
-        specimen_row.add_child(entry)
-        _add_card_label(card, "TRAIT: %s — %s" % [trait_name, economy.trait_description(trait_name)], 12, Color("c9bfd4"))
-        _add_card_label(card, "FUSIONS: %d/%d" % [int(specimen.get("fusions", 0)), economy.MAX_FUSIONS], 11, Color("b9a9c8"))
+        _make_specimen_collection_card(specimen)
 
     var selected: Dictionary = _get_selected_specimen()
     if not selected.is_empty():
@@ -675,6 +646,95 @@ func _refresh_collection_page() -> void:
         fusion_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         fusion_note.add_theme_color_override("font_color", Color("c9bfd4"))
         listing.add_child(fusion_note)
+
+
+func _make_specimen_collection_card(specimen: Dictionary) -> void:
+    var uid: int = int(specimen.get("uid", -1))
+    var species_id := str(specimen.get("species", ""))
+    var rarity := str(specimen.get("rarity", "Common"))
+    var accent := _rarity_color(rarity)
+    var selected := uid == selected_uid
+
+    var panel := PanelContainer.new()
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("1b1926")
+    panel_style.border_color = Color("e0bf87") if selected else accent.darkened(0.18)
+    panel_style.set_border_width_all(3 if selected else 2)
+    panel_style.set_corner_radius_all(8)
+    panel_style.set_content_margin_all(9)
+    panel_style.shadow_color = Color(accent.r, accent.g, accent.b, 0.22)
+    panel_style.shadow_size = 8 if selected else 3
+    panel.add_theme_stylebox_override("panel", panel_style)
+    listing.add_child(panel)
+
+    var layout := HBoxContainer.new()
+    layout.add_theme_constant_override("separation", 12)
+    panel.add_child(layout)
+
+    var portrait_frame := PanelContainer.new()
+    portrait_frame.custom_minimum_size = Vector2(112, 142)
+    portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    var portrait_style := StyleBoxFlat.new()
+    portrait_style.bg_color = Color("0d1019")
+    portrait_style.border_color = accent
+    portrait_style.set_border_width_all(2)
+    portrait_style.set_corner_radius_all(5)
+    portrait_style.set_content_margin_all(3)
+    portrait_frame.add_theme_stylebox_override("panel", portrait_style)
+    layout.add_child(portrait_frame)
+
+    var portrait := TextureRect.new()
+    portrait.custom_minimum_size = Vector2(102, 132)
+    portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    portrait.texture = creature_textures.get(species_id)
+    portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    portrait_frame.add_child(portrait)
+
+    var details := VBoxContainer.new()
+    details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    details.add_theme_constant_override("separation", 5)
+    layout.add_child(details)
+
+    var rarity_label := Label.new()
+    rarity_label.text = rarity.to_upper() + ("  •  SELECTED" if selected else "")
+    rarity_label.add_theme_font_size_override("font_size", 11)
+    rarity_label.add_theme_color_override("font_color", accent)
+    details.add_child(rarity_label)
+
+    var specimen_name := Label.new()
+    specimen_name.text = str(specimen.get("name", "Unknown Entity")).to_upper()
+    specimen_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    specimen_name.add_theme_font_size_override("font_size", 18)
+    specimen_name.add_theme_color_override("font_color", Color("f0dfb8"))
+    details.add_child(specimen_name)
+
+    var power_label := Label.new()
+    power_label.text = "POWER  %d" % int(specimen.get("power", 0))
+    power_label.add_theme_font_size_override("font_size", 15)
+    power_label.add_theme_color_override("font_color", accent)
+    details.add_child(power_label)
+
+    var trait_name := str(specimen.get("trait", "Unknown"))
+    _add_card_label(details, "GENETIC TRAIT", 9, Color("a99bb5"), true)
+    _add_card_label(details, trait_name, 12, Color("e2d9e8"), true)
+    _add_card_label(details, economy.trait_description(trait_name), 10, Color("bdb2c9"))
+
+    var fusion_label := Label.new()
+    fusion_label.text = "FUSION  %d / %d" % [int(specimen.get("fusions", 0)), economy.MAX_FUSIONS]
+    fusion_label.add_theme_font_size_override("font_size", 10)
+    fusion_label.add_theme_color_override("font_color", Color("b9a9c8"))
+    details.add_child(fusion_label)
+
+    var select_button := Button.new()
+    select_button.text = "SELECT SPECIMEN  #%d" % uid if not selected else "SPECIMEN SELECTED  #%d" % uid
+    select_button.custom_minimum_size.y = 34
+    select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    select_button.pressed.connect(_select.bind(uid))
+    details.add_child(select_button)
 
 
 func _refresh_selection_mode() -> void:
