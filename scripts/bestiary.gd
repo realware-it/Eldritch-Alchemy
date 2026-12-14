@@ -248,6 +248,8 @@ func _add_card_label(parent: Control, value: String, size: int, color: Color, is
     var label := Label.new()
     label.text = value
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    if parent == detail_body:
+        label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     label.add_theme_font_size_override("font_size", size)
     label.add_theme_color_override("font_color", color)
     if is_bold:
@@ -297,7 +299,6 @@ func _refresh_bestiary_page() -> void:
         _make_creature_record_card(species_id, discovered, count, best_power, record_index + 1)
 
     _add_card_label(listing, "A discovered species remains in this archive even when every specimen has been sacrificed.", 12, Color("c9bfd4"))
-
 
 func _make_creature_record_card(species_id: String, discovered: bool, count: int, best_power: int, record_number: int) -> void:
     var meta: Dictionary = SPECIES_META[species_id]
@@ -392,33 +393,76 @@ func _make_creature_record_card(species_id: String, discovered: bool, count: int
 
 func _build_detail_overlay() -> void:
     detail_overlay = ColorRect.new()
-    detail_overlay.color = Color(0.015, 0.012, 0.025, 0.88)
+    detail_overlay.color = Color(0.015, 0.012, 0.025, 0.90)
     detail_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     detail_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     detail_overlay.visible = false
     detail_overlay.z_index = 100
     add_child(detail_overlay)
 
-    var center := CenterContainer.new()
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    center.offset_left = 12
-    center.offset_top = 12
-    center.offset_right = -12
-    center.offset_bottom = -12
-    detail_overlay.add_child(center)
+    var scroll := ScrollContainer.new()
+    scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scroll.offset_left = 12
+    scroll.offset_top = 12
+    scroll.offset_right = -12
+    scroll.offset_bottom = -12
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    detail_overlay.add_child(scroll)
 
+    var center := CenterContainer.new()
+    center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+    scroll.add_child(center)
+
+    var content := VBoxContainer.new()
+    content.custom_minimum_size.x = 400
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 9)
+    center.add_child(content)
+
+    var header := HBoxContainer.new()
+    content.add_child(header)
+    var eyebrow := Label.new()
+    eyebrow.text = "FORBIDDEN CODEX  /  SPECIMEN RECORD"
+    eyebrow.add_theme_font_size_override("font_size", 10)
+    eyebrow.add_theme_color_override("font_color", Color("c2a16b"))
+    eyebrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    eyebrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    header.add_child(eyebrow)
+
+    var close := Button.new()
+    close.text = "✕"
+    close.custom_minimum_size = Vector2(38, 34)
+    close.pressed.connect(_close_species_detail)
+    header.add_child(close)
+
+    # Name and rarity intentionally sit OUTSIDE the illustrated card.
+    detail_title = Label.new()
+    detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    detail_title.add_theme_font_size_override("font_size", 25)
+    detail_title.add_theme_color_override("font_color", Color("f0dfb8"))
+    content.add_child(detail_title)
+
+    detail_subtitle = Label.new()
+    detail_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    detail_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    detail_subtitle.add_theme_font_size_override("font_size", 14)
+    detail_subtitle.add_theme_color_override("font_color", Color("c9bfd4"))
+    content.add_child(detail_subtitle)
+
+    # Frame enlarged by 25% compared with the previous 340px card.
     var card := PanelContainer.new()
-    card.custom_minimum_size = Vector2(340, 560)
+    card.custom_minimum_size = Vector2(400, 560)
     card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
-    card_style.bg_color = Color("171522")
+    card_style.bg_color = Color("11101a")
     card_style.border_color = Color("c2a16b")
-    card_style.set_border_width_all(3)
-    card_style.set_corner_radius_all(10)
-    card_style.set_content_margin_all(14)
+    card_style.set_border_width_all(2)
+    card_style.set_corner_radius_all(8)
+    card_style.set_content_margin_all(0)
     card.add_theme_stylebox_override("panel", card_style)
-    center.add_child(card)
+    content.add_child(card)
 
     var surface := Control.new()
     surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -434,63 +478,58 @@ func _build_detail_overlay() -> void:
     frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
     surface.add_child(frame)
 
-    var content := VBoxContainer.new()
-    content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    content.offset_left = 25
-    content.offset_top = 34
-    content.offset_right = -25
-    content.offset_bottom = -34
-    content.add_theme_constant_override("separation", 8)
-    surface.add_child(content)
-
-    var header := HBoxContainer.new()
-    content.add_child(header)
-    var eyebrow := Label.new()
-    eyebrow.text = "FORBIDDEN CODEX  /  SPECIES RECORD"
-    eyebrow.add_theme_font_size_override("font_size", 10)
-    eyebrow.add_theme_color_override("font_color", Color("c2a16b"))
-    eyebrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    header.add_child(eyebrow)
-
-    var close := Button.new()
-    close.text = "✕"
-    close.custom_minimum_size = Vector2(38, 34)
-    close.pressed.connect(_close_species_detail)
-    header.add_child(close)
-
-    detail_title = Label.new()
-    detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    detail_title.add_theme_font_size_override("font_size", 24)
-    detail_title.add_theme_color_override("font_color", Color("f0dfb8"))
-    content.add_child(detail_title)
-
-    detail_subtitle = Label.new()
-    detail_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    detail_subtitle.add_theme_font_size_override("font_size", 11)
-    detail_subtitle.add_theme_color_override("font_color", Color("c9bfd4"))
-    content.add_child(detail_subtitle)
-
+    # Portrait is 25% taller; its temporary alpha outline helps alignment.
     detail_art = TextureRect.new()
-    detail_art.custom_minimum_size = Vector2(0, 170)
-    detail_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    detail_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    detail_art.offset_left = 48
+    detail_art.offset_top = 54
+    detail_art.offset_right = -48
+    detail_art.offset_bottom = -54
     detail_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     detail_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     detail_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     detail_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    content.add_child(detail_art)
+    surface.add_child(detail_art)
 
     content.add_child(HSeparator.new())
 
-    var scroll := ScrollContainer.new()
-    scroll.custom_minimum_size = Vector2(0, 190)
-    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    content.add_child(scroll)
-
+    # Descriptions and specimen data live below the card, outside its frame.
     detail_body = VBoxContainer.new()
     detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    detail_body.add_theme_constant_override("separation", 6)
-    scroll.add_child(detail_body)
+    detail_body.add_theme_constant_override("separation", 7)
+    content.add_child(detail_body)
+
+
+func _set_portrait_outline(accent: Color) -> void:
+    var outline_shader := Shader.new()
+    outline_shader.code = """
+shader_type canvas_item;
+uniform vec4 outline_color : source_color = vec4(0.4, 0.8, 1.0, 1.0);
+uniform float outline_width = 2.0;
+void fragment() {
+    vec4 texel = texture(TEXTURE, UV);
+    if (texel.a > 0.01) {
+        COLOR = texel;
+    } else {
+        float a = 0.0;
+        vec2 px = TEXTURE_PIXEL_SIZE * outline_width;
+        a = max(a, texture(TEXTURE, UV + vec2(px.x, 0.0)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(-px.x, 0.0)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(0.0, px.y)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(0.0, -px.y)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(px.x, px.y)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(-px.x, px.y)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(px.x, -px.y)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(-px.x, -px.y)).a);
+        COLOR = vec4(outline_color.rgb, outline_color.a * step(0.01, a));
+    }
+}
+"""
+    var outline_material := ShaderMaterial.new()
+    outline_material.shader = outline_shader
+    outline_material.set_shader_parameter("outline_color", accent)
+    outline_material.set_shader_parameter("outline_width", 2.0)
+    detail_art.material = outline_material
 
 
 func _set_mouse_filter_recursive(control: Control) -> void:
@@ -530,11 +569,12 @@ func _show_species_detail(species_id: String) -> void:
             best_specimen = specimen
 
     detail_title.text = str(recipe.get("name", "UNKNOWN ENTITY")).to_upper()
-    detail_title.add_theme_color_override("font_color", accent)
+    detail_title.add_theme_color_override("font_color", _rarity_color(best_rarity))
     detail_subtitle.text = "ARCHIVE RECORD  •  %d SPECIMEN(S) HELD  •  %s" % [count, best_rarity.to_upper()]
     detail_subtitle.add_theme_color_override("font_color", _rarity_color(best_rarity))
     detail_art.texture = creature_textures.get(species_id)
     detail_art.visible = detail_art.texture != null
+    _set_portrait_outline(_rarity_color(best_rarity))
 
     for child in detail_body.get_children():
         detail_body.remove_child(child)
@@ -543,26 +583,22 @@ func _show_species_detail(species_id: String) -> void:
     _add_card_label(detail_body, "FIELD NOTES", 13, Color("e0bf87"), true)
     _add_card_label(detail_body, str(meta["description"]), 12, accent)
     _add_card_label(detail_body, str(meta["lore"]), 12, Color("e2d9e8"))
-
     _add_card_label(detail_body, "SPECIMEN PROFILE", 13, Color("e0bf87"), true)
     _add_card_label(detail_body, "BASE POWER  %d  •  SYNTHESIS TIME  %.0fs" % [
         int(recipe.get("power", 0)), float(recipe.get("seconds", 0.0))
     ], 12, Color("f0dfb8"), true)
     _add_card_label(detail_body, "BEST RECORDED POWER  %d" % best_power, 12, Color("f0dfb8"))
-
     if not best_specimen.is_empty():
-        _add_card_label(detail_body, "BEST RECORDED SPECIMEN  •  %s" % str(best_specimen.get("rarity", "Common")).to_upper(), 11, _rarity_color(str(best_specimen.get("rarity", "Common"))), true)
+        _add_card_label(detail_body, "BEST RECORDED SPECIMEN  •  %s" % best_rarity.to_upper(), 11, _rarity_color(best_rarity), true)
         _add_card_label(detail_body, "TRAIT: %s — %s" % [
             str(best_specimen.get("trait", "Unknown")),
             economy.trait_description(str(best_specimen.get("trait", "")))
         ], 12, Color("c9bfd4"))
-
     _add_card_label(detail_body, "KNOWN GENETIC TRAITS", 13, Color("e0bf87"), true)
     var trait_pool: Array = economy.SPECIES_TRAITS.get(species_id, [])
     for trait_name in trait_pool:
         _add_card_label(detail_body, "◆  %s" % str(trait_name), 12, accent, true)
         _add_card_label(detail_body, economy.trait_description(str(trait_name)), 11, Color("c9bfd4"))
-
     _add_card_label(detail_body, "REQUIRED REAGENTS", 13, Color("e0bf87"), true)
     var needs: Dictionary = recipe.get("needs", {})
     var reagent_parts: Array[String] = []
@@ -598,23 +634,21 @@ func _show_specimen_detail(uid: int) -> void:
     detail_subtitle.add_theme_color_override("font_color", accent)
     detail_art.texture = creature_textures.get(species_id)
     detail_art.visible = detail_art.texture != null
+    _set_portrait_outline(accent)
 
     for child in detail_body.get_children():
         detail_body.remove_child(child)
         child.queue_free()
 
     _add_card_label(detail_body, "SPECIMEN IDENTIFICATION", 13, accent, true)
-    _add_card_label(detail_body, "RARITY  %s" % rarity.to_upper(), 12, accent, true)
     _add_card_label(detail_body, "POWER  %d  •  FUSIONS  %d / %d" % [
         int(specimen.get("power", 0)),
         int(specimen.get("fusions", 0)),
         economy.MAX_FUSIONS
     ], 13, Color("f0dfb8"), true)
-
     _add_card_label(detail_body, "GENETIC TRAIT", 13, Color("e0bf87"), true)
     _add_card_label(detail_body, trait_name, 12, accent, true)
     _add_card_label(detail_body, economy.trait_description(trait_name), 12, Color("e2d9e8"))
-
     _add_card_label(detail_body, "SPECIES RECORD", 13, Color("e0bf87"), true)
     var meta: Dictionary = SPECIES_META.get(species_id, {})
     _add_card_label(detail_body, str(meta.get("description", "No field notes available.")), 12, Color("c9bfd4"))
@@ -677,7 +711,6 @@ func _refresh_collection_page() -> void:
     _make_section_title("YOUR SPECIMENS  •  SELECT ONE TO MANAGE")
     if economy.specimens.is_empty():
         _add_card_label(listing, "No specimens currently stored. Discovered species remain in the Bestiary.", 13, Color("c9bfd4"))
-
     for specimen in economy.specimens:
         _make_specimen_collection_card(specimen)
 
@@ -998,4 +1031,3 @@ func _unlock_storage(species_id: String) -> void:
         economy_changed.emit()
         refresh()
     else:
-        summary.text = "Not enough Forbidden Knowledge or storage is already at its maximum."
