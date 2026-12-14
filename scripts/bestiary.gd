@@ -577,6 +577,56 @@ func _show_species_detail(species_id: String) -> void:
     reveal.tween_property(detail_overlay, "modulate:a", 1.0, 0.16)
 
 
+func _show_specimen_detail(uid: int) -> void:
+    var specimen: Dictionary = {}
+    for entry in economy.specimens:
+        if int(entry.get("uid", -1)) == uid:
+            specimen = entry
+            break
+    if specimen.is_empty():
+        return
+
+    var species_id := str(specimen.get("species", ""))
+    var recipe: Dictionary = economy.RECIPES.get(species_id, {})
+    var rarity := str(specimen.get("rarity", "Common"))
+    var accent := _rarity_color(rarity)
+    var trait_name := str(specimen.get("trait", "Unknown"))
+
+    detail_title.text = str(specimen.get("name", "UNKNOWN ENTITY")).to_upper()
+    detail_title.add_theme_color_override("font_color", accent)
+    detail_subtitle.text = "%s  •  SPECIMEN #%d" % [rarity.to_upper(), uid]
+    detail_subtitle.add_theme_color_override("font_color", accent)
+    detail_art.texture = creature_textures.get(species_id)
+    detail_art.visible = detail_art.texture != null
+
+    for child in detail_body.get_children():
+        detail_body.remove_child(child)
+        child.queue_free()
+
+    _add_card_label(detail_body, "SPECIMEN IDENTIFICATION", 13, accent, true)
+    _add_card_label(detail_body, "RARITY  %s" % rarity.to_upper(), 12, accent, true)
+    _add_card_label(detail_body, "POWER  %d  •  FUSIONS  %d / %d" % [
+        int(specimen.get("power", 0)),
+        int(specimen.get("fusions", 0)),
+        economy.MAX_FUSIONS
+    ], 13, Color("f0dfb8"), true)
+
+    _add_card_label(detail_body, "GENETIC TRAIT", 13, Color("e0bf87"), true)
+    _add_card_label(detail_body, trait_name, 12, accent, true)
+    _add_card_label(detail_body, economy.trait_description(trait_name), 12, Color("e2d9e8"))
+
+    _add_card_label(detail_body, "SPECIES RECORD", 13, Color("e0bf87"), true)
+    var meta: Dictionary = SPECIES_META.get(species_id, {})
+    _add_card_label(detail_body, str(meta.get("description", "No field notes available.")), 12, Color("c9bfd4"))
+    _add_card_label(detail_body, str(meta.get("lore", "")), 11, Color("e2d9e8"))
+    _add_card_label(detail_body, "BASE SPECIES POWER  %d" % int(recipe.get("power", 0)), 11, Color("b9a9c8"))
+
+    detail_overlay.visible = true
+    detail_overlay.modulate.a = 0.0
+    var reveal := create_tween()
+    reveal.tween_property(detail_overlay, "modulate:a", 1.0, 0.16)
+
+
 func _close_species_detail() -> void:
     if detail_overlay == null or not detail_overlay.visible:
         return
@@ -735,6 +785,13 @@ func _make_specimen_collection_card(specimen: Dictionary) -> void:
     select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     select_button.pressed.connect(_select.bind(uid))
     details.add_child(select_button)
+
+    var inspect_button := Button.new()
+    inspect_button.text = "INSPECT SPECIMEN"
+    inspect_button.custom_minimum_size.y = 30
+    inspect_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    inspect_button.pressed.connect(_show_specimen_detail.bind(uid))
+    details.add_child(inspect_button)
 
 
 func _refresh_selection_mode() -> void:
