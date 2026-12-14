@@ -297,7 +297,6 @@ func _refresh_bestiary_page() -> void:
             if str(specimen.get("species", "")) == species_id:
                 best_power = maxi(best_power, int(specimen.get("power", 0)))
         _make_creature_record_card(species_id, discovered, count, best_power, record_index + 1)
-
     _add_card_label(listing, "A discovered species remains in this archive even when every specimen has been sacrificed.", 12, Color("c9bfd4"))
 
 func _make_creature_record_card(species_id: String, discovered: bool, count: int, best_power: int, record_number: int) -> void:
@@ -453,7 +452,7 @@ func _build_detail_overlay() -> void:
 
     # Frame enlarged by 25% compared with the previous 340px card.
     var card := PanelContainer.new()
-    card.custom_minimum_size = Vector2(400, 560)
+    card.custom_minimum_size = Vector2(400, 700)
     card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
     card_style.bg_color = Color("11101a")
@@ -478,18 +477,19 @@ func _build_detail_overlay() -> void:
     frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
     surface.add_child(frame)
 
-    # Portrait is 25% taller; its temporary alpha outline helps alignment.
+    # Portrait is 25% taller than the previous 170px display; outline is temporary.
+    var portrait_center := CenterContainer.new()
+    portrait_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    portrait_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    surface.add_child(portrait_center)
+
     detail_art = TextureRect.new()
-    detail_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    detail_art.offset_left = 48
-    detail_art.offset_top = 54
-    detail_art.offset_right = -48
-    detail_art.offset_bottom = -54
+    detail_art.custom_minimum_size = Vector2(280, 212)
     detail_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     detail_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     detail_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
     detail_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    surface.add_child(detail_art)
+    portrait_center.add_child(detail_art)
 
     content.add_child(HSeparator.new())
 
@@ -517,8 +517,7 @@ void fragment() {
         a = max(a, texture(TEXTURE, UV + vec2(-px.x, 0.0)).a);
         a = max(a, texture(TEXTURE, UV + vec2(0.0, px.y)).a);
         a = max(a, texture(TEXTURE, UV + vec2(0.0, -px.y)).a);
-        a = max(a, texture(TEXTURE, UV + vec2(px.x, px.y)).a);
-        a = max(a, texture(TEXTURE, UV + vec2(-px.x, px.y)).a);
+        a = max(a, texture(TEXTURE, UV + vec2(px.x, px.y)).a);        a = max(a, texture(TEXTURE, UV + vec2(-px.x, px.y)).a);
         a = max(a, texture(TEXTURE, UV + vec2(px.x, -px.y)).a);
         a = max(a, texture(TEXTURE, UV + vec2(-px.x, -px.y)).a);
         COLOR = vec4(outline_color.rgb, outline_color.a * step(0.01, a));
@@ -677,8 +676,7 @@ func _refresh_collection_page() -> void:
             continue
         discovered_count += 1
         var meta: Dictionary = SPECIES_META[species_id]
-        var count: int = int(economy.specimen_count(species_id))
-        var capacity: int = int(economy.specimen_capacity(species_id))
+        var count: int = int(economy.specimen_count(species_id))        var capacity: int = int(economy.specimen_capacity(species_id))
         var card: VBoxContainer = _make_card(meta["color"])
         _add_card_label(card, "%s  •  %d/%d" % [economy.RECIPES[species_id]["name"], count, capacity], 16, meta["color"], true)
         var best_power: int = 0
@@ -998,36 +996,3 @@ func _specimen_species(uid: int) -> String:
 
 func _available_duplicate_count(target_uid: int) -> int:
     var target := _find_specimen(target_uid)
-    if target.is_empty():
-        return 0
-    var count := 0
-    var species_id := str(target.get("species", ""))
-    for specimen in economy.specimens:
-        var uid := int(specimen.get("uid", -1))
-        if uid != target_uid and str(specimen.get("species", "")) == species_id:
-            count += 1
-    return count
-
-func _rarity_color(rarity: String) -> Color:
-    match rarity:
-        "Garbage": return Color("77727c")
-        "Common": return Color("c1c1c8")
-        "Uncommon": return Color("79c98b")
-        "Rare": return Color("65a9f5")
-        "Epic": return Color("ad78ed")
-        "Legendary": return Color("f0bd58")
-        "Mythic": return Color("ed78b0")
-        "Unique": return Color("f18452")
-        "Divine": return Color("f5e6a1")
-        "Omniversal": return Color("75e8e4")
-    return Color("c1c1c8")
-
-func _select(uid: int) -> void:
-    selected_uid = uid
-    refresh()
-
-func _unlock_storage(species_id: String) -> void:
-    if economy.unlock_storage_slot(species_id):
-        economy_changed.emit()
-        refresh()
-    else:
