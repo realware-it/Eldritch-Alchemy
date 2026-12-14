@@ -532,6 +532,7 @@ func _show_species_detail(species_id: String) -> void:
     detail_title.text = str(recipe.get("name", "UNKNOWN ENTITY")).to_upper()
     detail_title.add_theme_color_override("font_color", accent)
     detail_subtitle.text = "ARCHIVE RECORD  •  %d SPECIMEN(S) HELD  •  %s" % [count, best_rarity.to_upper()]
+    detail_subtitle.add_theme_color_override("font_color", _rarity_color(best_rarity))
     detail_art.texture = creature_textures.get(species_id)
     detail_art.visible = detail_art.texture != null
 
@@ -648,8 +649,8 @@ func _refresh_collection_page() -> void:
         specimen_row.add_theme_constant_override("separation", 8)
         card.add_child(specimen_row)
         var specimen_icon := TextureRect.new()
-        specimen_icon.texture = species_icon_textures.get(str(specimen.get("species", "")))
-        specimen_icon.custom_minimum_size = Vector2(48, 48)
+        specimen_icon.texture = creature_textures.get(str(specimen.get("species", "")))
+        specimen_icon.custom_minimum_size = Vector2(64, 76)
         specimen_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         specimen_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         specimen_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -723,8 +724,8 @@ func _refresh_selection_mode() -> void:
         pick_row.add_theme_constant_override("separation", 8)
         card.add_child(pick_row)
         var pick_icon := TextureRect.new()
-        pick_icon.texture = species_icon_textures.get(species_id)
-        pick_icon.custom_minimum_size = Vector2(42, 42)
+        pick_icon.texture = creature_textures.get(species_id)
+        pick_icon.custom_minimum_size = Vector2(52, 60)
         pick_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         pick_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         pick_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
