@@ -14,6 +14,7 @@ var ambient_effects: Dictionary = {}
 var activity_states: Dictionary = {}
 var particle_texture: Texture2D
 var animation_clock := 0.0
+var summoning_ambient_active := false
 # Final sprite heights in world pixels. Adjust each value independently to resize a machine.
 const SPRITE_HEIGHTS := {
     "Reactor": 552.0,
@@ -187,6 +188,8 @@ func _fit_background() -> void:
 
 
 func set_room_background(path: String) -> void:
+    summoning_ambient_active = path.to_lower().contains("summon")
+    queue_redraw()
     # Some room artworks are still being prepared. Check paths before loading:
     # Image.load_from_file() logs an engine error for a missing file.
     var selected_path := path
@@ -319,6 +322,8 @@ func test_machine_effect(kind: String, tint: Color) -> void:
 
 func _process(delta: float) -> void:
     animation_clock += delta
+    if summoning_ambient_active:
+        queue_redraw()
     for kind_variant in sprite_nodes.keys():
         var kind := str(kind_variant)
         var sprite: Sprite2D = sprite_nodes[kind]
@@ -367,8 +372,69 @@ func machine_at(p:Vector2)->String:
     return ""
 
 func _draw() -> void:
-    # The generated laboratory artwork replaces the procedural checkerboard floor.
-    pass
+    # The Summoning room has a few quiet environmental events. They are drawn
+    # over the room artwork and kept deliberately small so the machine remains
+    # the visual focus.
+    if not summoning_ambient_active:
+        return
+
+    var t := animation_clock
+
+    # A pair of cautious rats briefly crossing the lower edges of the room.
+    var rat_a_phase := fposmod(t + 2.0, 18.0)
+    if rat_a_phase < 5.2:
+        var rat_a_x := lerpf(-340.0, -235.0, rat_a_phase / 5.2)
+        _draw_ambient_rat(Vector2(rat_a_x, 164.0 + sin(t * 2.0) * 1.5), 0.72)
+    var rat_b_phase := fposmod(t + 10.0, 23.0)
+    if rat_b_phase < 4.0:
+        var rat_b_x := lerpf(345.0, 255.0, rat_b_phase / 4.0)
+        _draw_ambient_rat(Vector2(rat_b_x, 176.0 + sin(t * 2.4) * 1.3), -0.62)
+
+    # A soft steam leak from an unseen pipe, rising and fading in cycles.
+    var steam_phase := fposmod(t + 1.5, 8.5) / 8.5
+    var steam_alpha := sin(steam_phase * PI) * 0.24
+    for puff in range(3):
+        var puff_y := -116.0 - steam_phase * 30.0 - float(puff) * 13.0
+        var puff_x := -252.0 + sin(t * 1.1 + float(puff)) * 4.0
+        var puff_alpha := steam_alpha * (1.0 - float(puff) * 0.22)
+        draw_circle(Vector2(puff_x, puff_y), 4.0 + float(puff) * 1.3, Color(0.72, 0.83, 0.88, puff_alpha))
+
+    # A tiny electrical discharge: a quick, irregular violet-blue filament.
+    var spark_phase := fposmod(t + 4.0, 11.0)
+    if spark_phase < 0.32:
+        var flash := 1.0 - spark_phase / 0.32
+        var points := PackedVector2Array([
+            Vector2(262.0, -145.0), Vector2(270.0, -132.0),
+            Vector2(264.0, -125.0), Vector2(278.0, -108.0),
+            Vector2(273.0, -98.0)
+        ])
+        for i in range(points.size() - 1):
+            draw_line(points[i], points[i + 1], Color(0.58, 0.78, 1.0, flash * 0.72), 2.0, true)
+            draw_line(points[i], points[i + 1], Color(0.72, 0.88, 1.0, flash * 0.28), 5.0, true)
+        draw_circle(points[0], 3.0, Color(0.72, 0.88, 1.0, flash * 0.8))
+
+    # Almost-hidden runic glimmers that blink at different intervals.
+    for i in range(4):
+        var rune_x := -170.0 + float(i) * 112.0
+        var rune_y := -188.0 + sin(t * 0.7 + float(i) * 1.7) * 3.0
+        var blink := maxf(0.0, sin(t * (0.55 + float(i) * 0.08) + float(i) * 2.1))
+        if blink > 0.78:
+            draw_circle(Vector2(rune_x, rune_y), 1.8, Color(0.72, 0.47, 0.94, (blink - 0.78) * 1.4))
+
+
+func _draw_ambient_rat(center: Vector2, facing: float) -> void:
+    var fur := Color(0.105, 0.09, 0.13, 0.88)
+    var body := PackedVector2Array([
+        center + Vector2(-9.0, 1.0), center + Vector2(-5.0, -5.0),
+        center + Vector2(3.0, -5.0), center + Vector2(9.0, 0.0),
+        center + Vector2(6.0, 5.0), center + Vector2(-6.0, 5.0)
+    ])
+    draw_colored_polygon(body, fur)
+    var head := center + Vector2(8.0 * facing, -2.0)
+    draw_circle(head, 4.2, fur)
+    draw_circle(head + Vector2(-1.5 * facing, -3.2), 2.1, fur)
+    draw_circle(head + Vector2(1.0 * facing, 0.0), 0.85, Color("d18a9a"))
+    draw_line(center + Vector2(-8.0, 1.0), center + Vector2(-17.0, -2.0), Color(0.35, 0.25, 0.31, 0.78), 1.3, true)
 
 func _pipe(a:Vector2,b:Vector2,c:Color)->void:
     draw_line(a,b,Color("17141c"),14)
