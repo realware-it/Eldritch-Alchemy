@@ -69,7 +69,7 @@ var refining_buttons: Dictionary = {}
 var reagent_detail_label: Label
 var selected_reagent_id := "void_ichor"
 var synthesis_buttons: Dictionary = {}
-var synthesis_info_popup: PopupPanel
+var synthesis_info_popup: Control
 var synthesis_info_label: Label
 var synthesis_action_button: Button
 var selected_synthesis_id := ""
@@ -1181,26 +1181,84 @@ func play_sfx(event_name: String) -> void:
 
 
 func _build_synthesis_info_popup() -> void:
-    synthesis_info_popup = PopupPanel.new()
-    synthesis_info_popup.name = "SummonDetails"
-    synthesis_info_popup.size = Vector2i(340, 300)
-    _style_transparent_popup(synthesis_info_popup, Color("e47783"))
+    # In-app modal: it stays inside the portrait game viewport instead of
+    # opening a separate OS window with its own sizing and aspect ratio.
+    synthesis_info_popup = Control.new()
+    synthesis_info_popup.name = "SummonDetailsOverlay"
+    synthesis_info_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    synthesis_info_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+    synthesis_info_popup.visible = false
+    synthesis_info_popup.z_index = 80
+
+    var dimmer := ColorRect.new()
+    dimmer.color = Color(0.015, 0.012, 0.025, 0.76)
+    dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+    synthesis_info_popup.add_child(dimmer)
+
+    var window := PanelContainer.new()
+    window.name = "SummonDetailsWindow"
+    window.anchor_left = 0.07
+    window.anchor_top = 0.275
+    window.anchor_right = 0.93
+    window.anchor_bottom = 0.725
+    window.offset_left = 0.0
+    window.offset_top = 0.0
+    window.offset_right = 0.0
+    window.offset_bottom = 0.0
+    var window_style := StyleBoxFlat.new()
+    window_style.bg_color = Color("171421")
+    window_style.border_color = Color("e47783")
+    window_style.set_border_width_all(2)
+    window_style.set_corner_radius_all(14)
+    window_style.set_content_margin_all(15)
+    window_style.shadow_color = Color(0.0, 0.0, 0.0, 0.68)
+    window_style.shadow_size = 18
+    window.add_theme_stylebox_override("panel", window_style)
+    synthesis_info_popup.add_child(window)
+
     var panel := VBoxContainer.new()
-    panel.custom_minimum_size = Vector2(310, 260)
     panel.add_theme_constant_override("separation", 9)
-    synthesis_info_popup.add_child(panel)
-    var heading := _add_text(panel, "SPECIMEN DETAILS", 15, GOLD, true)
+    window.add_child(panel)
+
+    var heading := _add_text(panel, "✦  SPECIMEN DETAILS  ✦", 16, GOLD, true)
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    synthesis_info_label = _add_text(panel, "Select a specimen.", 14, Color("e1d7ec"))
+
+    var separator := HSeparator.new()
+    panel.add_child(separator)
+
+    var details_scroll := ScrollContainer.new()
+    details_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    details_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    details_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    details_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    panel.add_child(details_scroll)
+
+    synthesis_info_label = _add_text(details_scroll, "Select a specimen.", 14, Color("e1d7ec"))
     synthesis_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    synthesis_info_label.custom_minimum_size.y = 150
+    synthesis_info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    synthesis_info_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+    var actions := HBoxContainer.new()
+    actions.add_theme_constant_override("separation", 8)
+    panel.add_child(actions)
+
+    var close_button := Button.new()
+    close_button.text = "CLOSE"
+    close_button.custom_minimum_size.y = 46
+    close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _style_choice_button(close_button, Color("777184"))
+    close_button.pressed.connect(func(): synthesis_info_popup.hide())
+    actions.add_child(close_button)
+
     synthesis_action_button = Button.new()
     synthesis_action_button.text = "BEGIN SUMMON"
-    synthesis_action_button.custom_minimum_size.y = 48
+    synthesis_action_button.custom_minimum_size.y = 46
     synthesis_action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _style_choice_button(synthesis_action_button, Color("e47783"))
     synthesis_action_button.pressed.connect(_confirm_synthesis_selection)
-    panel.add_child(synthesis_action_button)
+    actions.add_child(synthesis_action_button)
+
     add_child(synthesis_info_popup)
 
 
@@ -1236,14 +1294,14 @@ func _show_synthesis_info(species_id: String) -> void:
     synthesis_action_button.disabled = economy.synthesis_id != "" or not can_summon
     synthesis_action_button.text = "CHAMBER BUSY" if economy.synthesis_id != "" else ("SUMMON SPECIMEN" if can_summon else "REQUIREMENTS NOT MET")
     synthesis_action_button.tooltip_text = "All requirements met." if can_summon else status_text
-    synthesis_info_popup.popup_centered()
+    synthesis_info_popup.visible = true
     play_sfx("select")
 
 
 func _confirm_synthesis_selection() -> void:
     if selected_synthesis_id == "":
         return
-    synthesis_info_popup.hide()
+    synthesis_info_popup.visible = false
     _start_synthesis(selected_synthesis_id)
 
 
