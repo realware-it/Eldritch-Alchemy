@@ -69,6 +69,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 ## M001-F visual development plan
 
 ### Implemented in current pass
+- First-discovery reveal card: removed the opaque portrait panel so creature PNG transparency is visible; enlarged the card and portrait stage while preserving the existing text layout. Source implementation complete; visual fit awaits Godot runtime verification.
 - Machine shader activity effects: a slow reactor pulse, refinery scan motion, synthesis-chamber liquid shimmer and Summoner rune shimmer, activated only for the corresponding machine state.
 - Horizontal laboratory viewport with a persistent lower information/menu area; four-room navigation shell and DEV X/Y positioning controls for the reactor and direct drag repositioning for every visible machine are implemented in source, pending Godot runtime verification.
 - Machine artwork and identifiers are aligned: Reactor, Extractor, SynthesisChamber and Summoner.
