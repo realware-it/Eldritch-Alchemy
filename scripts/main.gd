@@ -652,11 +652,11 @@ func _build_discovery_overlay() -> void:
     var stack := VBoxContainer.new()
     stack.alignment = BoxContainer.ALIGNMENT_CENTER
     stack.add_theme_constant_override("separation", 10)
-    stack.custom_minimum_size = Vector2(340, 556)
+    stack.custom_minimum_size = Vector2(360, 594)
     center.add_child(stack)
 
     discovery_card = PanelContainer.new()
-    discovery_card.custom_minimum_size = Vector2(340, 500)
+    discovery_card.custom_minimum_size = Vector2(360, 530)
     discovery_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     discovery_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     var card_style := StyleBoxFlat.new()
@@ -685,10 +685,10 @@ func _build_discovery_overlay() -> void:
 
     var card_content := VBoxContainer.new()
     card_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    card_content.offset_left = 25
-    card_content.offset_top = 34
-    card_content.offset_right = -25
-    card_content.offset_bottom = -34
+    card_content.offset_left = 24
+    card_content.offset_top = 30
+    card_content.offset_right = -24
+    card_content.offset_bottom = -30
     card_content.add_theme_constant_override("separation", 9)
     card_surface.add_child(card_content)
 
@@ -696,19 +696,16 @@ func _build_discovery_overlay() -> void:
     discovery_eyebrow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     discovery_eyebrow_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-    var art := PanelContainer.new()
-    art.custom_minimum_size = Vector2(0, 190)
-    var art_style := StyleBoxFlat.new()
-    art_style.bg_color = Color("101b27")
-    art_style.border_color = Color("397c83")
-    art_style.set_border_width_all(1)
-    art_style.set_corner_radius_all(5)
-    art.add_theme_stylebox_override("panel", art_style)
+    # Transparent artwork stage: the creature PNG supplies its own silhouette.
+    # Do not wrap it in a PanelContainer or draw an opaque portrait background.
+    var art := Control.new()
+    art.custom_minimum_size = Vector2(0, 205)
+    art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    art.mouse_filter = Control.MOUSE_FILTER_IGNORE
     card_content.add_child(art)
 
     var art_content := Control.new()
     art_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    art_content.clip_contents = true
     art_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
     art.add_child(art_content)
 
@@ -728,11 +725,11 @@ func _build_discovery_overlay() -> void:
 
     discovery_creature_texture = TextureRect.new()
     discovery_creature_texture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    discovery_creature_texture.offset_left = 34
-    discovery_creature_texture.offset_top = 22
-    discovery_creature_texture.offset_right = -34
-    discovery_creature_texture.offset_bottom = -22
-    discovery_creature_texture.clip_contents = true
+    discovery_creature_texture.offset_left = 18
+    discovery_creature_texture.offset_top = 10
+    discovery_creature_texture.offset_right = -18
+    discovery_creature_texture.offset_bottom = -10
+    discovery_creature_texture.clip_contents = false
     discovery_creature_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     discovery_creature_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     discovery_creature_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -760,7 +757,7 @@ func _build_discovery_overlay() -> void:
     discovery_reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
     var actions := HBoxContainer.new()
-    actions.custom_minimum_size = Vector2(340, 54)
+    actions.custom_minimum_size = Vector2(360, 54)
     actions.add_theme_constant_override("separation", 10)
     stack.add_child(actions)
 
