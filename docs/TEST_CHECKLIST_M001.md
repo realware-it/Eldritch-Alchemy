@@ -38,6 +38,7 @@ Use this checklist in Godot 4.6 after pulling the latest `develop` branch. Recor
 - [ ] Each synthesis creates one specimen with rarity, power and a species-valid trait.
 - [ ] First Thul'Vess discovery grants 25 Knowledge; duplicate discoveries grant no Knowledge.
 - [ ] Synthesis progress and reveal card display the correct species and rarity.
+- [ ] First-discovery reveal card is larger, creature artwork has no opaque rectangular backing, and transparent PNG edges blend into the occult frame.
 
 ## 5. Codex, storage and creature detail cards
 - [ ] Codex opens and its Bestiary and Collection pages work.
