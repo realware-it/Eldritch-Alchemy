@@ -9,6 +9,11 @@ var sprite_home_positions: Dictionary = {}
 var LAB_BACKGROUND: Texture2D
 var background_sprite: Sprite2D
 var SPRITES: Dictionary = {}
+var sprite_base_scales: Dictionary = {}
+var ambient_effects: Dictionary = {}
+var activity_states: Dictionary = {}
+var particle_texture: Texture2D
+var animation_clock := 0.0
 # Final sprite heights in world pixels. Adjust each value independently to resize a machine.
 const SPRITE_HEIGHTS := {
     "Reactor": 552.0,
@@ -26,16 +31,124 @@ func _ready() -> void:
     queue_redraw()
 
 
-func play_completion_burst(_kind: String, _tint: Color) -> void:
-    pass
+func play_completion_burst(kind: String, tint: Color) -> void:
+    if not sprite_nodes.has(kind):
+        return
+    var burst := CPUParticles2D.new()
+    burst.name = "%sCompletionBurst" % kind
+    burst.texture = _get_particle_texture()
+    burst.one_shot = true
+    burst.explosiveness = 0.92
+    burst.amount = 42
+    burst.lifetime = 0.85
+    burst.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+    burst.emission_sphere_radius = 22.0
+    burst.direction = Vector2(0.0, -1.0)
+    burst.spread = 180.0
+    burst.gravity = Vector2(0.0, 24.0)
+    burst.initial_velocity_min = 48.0
+    burst.initial_velocity_max = 118.0
+    burst.scale_amount_min = 0.55
+    burst.scale_amount_max = 1.45
+    burst.color = tint
+    var process_material := ParticleProcessMaterial.new()
+    process_material.direction = Vector3(0.0, -1.0, 0.0)
+    process_material.spread = 180.0
+    process_material.gravity = Vector3(0.0, 24.0, 0.0)
+    process_material.initial_velocity_min = 48.0
+    process_material.initial_velocity_max = 118.0
+    process_material.scale_min = 0.55
+    process_material.scale_max = 1.45
+    burst.process_material = process_material
+    burst.position = sprite_nodes[kind].position
+    burst.z_index = 20
+    add_child(burst)
+    burst.finished.connect(burst.queue_free)
+    burst.emitting = true
+
+    var sprite: Sprite2D = sprite_nodes[kind]
+    var base_scale: Vector2 = sprite_base_scales.get(kind, sprite.scale)
+    var punch := create_tween()
+    punch.tween_property(sprite, "scale", base_scale * 1.035, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    punch.tween_property(sprite, "scale", base_scale, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _get_particle_texture() -> Texture2D:
+    if particle_texture != null:
+        return particle_texture
+    var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+    var center := Vector2(15.5, 15.5)
+    for y in range(32):
+        for x in range(32):
+            var distance := center.distance_to(Vector2(x, y)) / 15.5
+            var alpha := clampf(1.0 - distance, 0.0, 1.0)
+            alpha = pow(alpha, 1.8)
+            image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+    particle_texture = ImageTexture.create_from_image(image)
+    return particle_texture
+
+
+func _make_ambient_particles(kind: String, sprite: Sprite2D) -> CPUParticles2D:
+    var particles := CPUParticles2D.new()
+    particles.name = "%sAmbientParticles" % kind
+    particles.texture = _get_particle_texture()
+    particles.amount = 18 if kind == "Reactor" else 12
+    particles.lifetime = 2.8 if kind == "Reactor" else 3.6
+    particles.preprocess = 1.2
+    particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+    particles.emission_rect_extents = Vector2(34.0, 30.0) if kind == "Reactor" else Vector2(42.0, 38.0)
+    particles.direction = Vector2(0.0, -1.0)
+    particles.spread = 22.0 if kind != "Summoner" else 38.0
+    particles.gravity = Vector2(0.0, -4.0)
+    particles.initial_velocity_min = 5.0
+    particles.initial_velocity_max = 15.0 if kind == "Reactor" else 10.0
+    particles.scale_amount_min = 0.28
+    particles.scale_amount_max = 0.72
+    particles.color = Color("75e8d0") if kind == "Reactor" else (Color("c49aff") if kind == "Summoner" else Color("b58bea"))
+    particles.z_index = 8
+
+    var process_material := ParticleProcessMaterial.new()
+    process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+    process_material.emission_box_extents = Vector3(particles.emission_rect_extents.x, particles.emission_rect_extents.y, 1.0)
+    process_material.direction = Vector3(0.0, -1.0, 0.0)
+    process_material.spread = particles.spread
+    process_material.gravity = Vector3(0.0, -4.0, 0.0)
+    process_material.initial_velocity_min = particles.initial_velocity_min
+    process_material.initial_velocity_max = particles.initial_velocity_max
+    process_material.scale_min = particles.scale_amount_min
+    process_material.scale_max = particles.scale_amount_max
+    particles.process_material = process_material
+    particles.position = sprite.position + Vector2(0.0, 30.0 if kind == "Reactor" else 8.0)
+    add_child(particles)
+    return particles
 
 
 func _setup_reactor_effects() -> void:
-    pass
+    for effect in ambient_effects.values():
+        if is_instance_valid(effect):
+            effect.queue_free()
+    ambient_effects.clear()
+    sprite_base_scales.clear()
+    for kind_variant in sprite_nodes.keys():
+        var kind := str(kind_variant)
+        var sprite: Sprite2D = sprite_nodes[kind]
+        sprite_base_scales[kind] = sprite.scale
+        var particles := _make_ambient_particles(kind, sprite)
+        ambient_effects[kind] = particles
+        particles.emitting = kind == "Reactor" or kind == "Summoner"
+        activity_states[kind] = {
+            "active": kind == "Reactor",
+            "color": Color("75e8d0") if kind == "Reactor" else Color("b58bea"),
+            "completion": 0.0
+        }
 
 
-func set_reactor_life(_active: bool) -> void:
-    pass
+func set_reactor_life(active: bool) -> void:
+    if ambient_effects.has("Reactor"):
+        var particles: CPUParticles2D = ambient_effects["Reactor"]
+        particles.emitting = active
+    if activity_states.has("Reactor"):
+        activity_states["Reactor"]["active"] = active
 
 func _load_png_texture(path: String) -> Texture2D:
     # Direct PNG decoding avoids depending on generated .godot/imported files.
@@ -105,10 +218,26 @@ func set_room_background(path: String) -> void:
     var texture: Texture2D = _load_png_texture(selected_path)
     if texture == null:
         return
+    if background_sprite != null and background_sprite.texture != null:
+        var previous := Sprite2D.new()
+        previous.texture = background_sprite.texture
+        previous.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        previous.centered = true
+        previous.position = background_sprite.position
+        previous.scale = background_sprite.scale
+        previous.z_index = background_sprite.z_index + 1
+        previous.modulate.a = 0.82
+        add_child(previous)
+        var fade := create_tween()
+        fade.tween_property(previous, "modulate:a", 0.0, 0.22)
+        fade.tween_callback(previous.queue_free)
     LAB_BACKGROUND = texture
     if background_sprite != null:
         background_sprite.texture = LAB_BACKGROUND
         _fit_background()
+        background_sprite.modulate.a = 0.0
+        var reveal := create_tween()
+        reveal.tween_property(background_sprite, "modulate:a", 1.0, 0.24)
 
 func set_machines(value:Array) -> void:
     machines=value
@@ -189,15 +318,53 @@ func _refresh_selection_glow() -> void:
         sprite.material = glow_material
 
 
-func set_machine_activity(_kind: String, _active: bool, _activity_color: Color, _completion: float = 0.0) -> void:
-    pass
+func set_machine_activity(kind: String, active: bool, activity_color: Color, completion: float = 0.0) -> void:
+    activity_states[kind] = {
+        "active": active,
+        "color": activity_color,
+        "completion": clampf(completion, 0.0, 1.0)
+    }
+    if ambient_effects.has(kind):
+        var particles: CPUParticles2D = ambient_effects[kind]
+        if kind == "SynthesisChamber":
+            particles.emitting = active
+            particles.color = activity_color
+        elif kind == "Summoner":
+            particles.color = activity_color
 
 
-func test_machine_effect(_kind: String, _tint: Color) -> void:
-    pass
+func test_machine_effect(kind: String, tint: Color) -> void:
+    play_completion_burst(kind, tint)
 
-func _process(_delta:float) -> void:
-    pass
+
+func _process(delta: float) -> void:
+    animation_clock += delta
+    for kind_variant in sprite_nodes.keys():
+        var kind := str(kind_variant)
+        var sprite: Sprite2D = sprite_nodes[kind]
+        var base_scale: Vector2 = sprite_base_scales.get(kind, sprite.scale)
+        var base_position: Vector2 = sprite_home_positions.get(kind, sprite.position)
+        var phase := animation_clock
+        var breathing := 0.0
+        var drift := 0.0
+        match kind:
+            "Reactor":
+                breathing = sin(phase * 1.35) * 0.006
+                drift = sin(phase * 0.9) * 1.1
+            "SynthesisChamber":
+                breathing = sin(phase * 0.82 + 1.2) * 0.009
+                drift = sin(phase * 0.68) * 1.5
+            "Summoner":
+                breathing = sin(phase * 0.72 + 2.1) * 0.007
+                drift = sin(phase * 0.55) * 1.8
+        var state: Dictionary = activity_states.get(kind, {})
+        var completion_pulse := float(state.get("completion", 0.0)) * 0.012
+        sprite.scale = base_scale * (1.0 + breathing + completion_pulse)
+        sprite.position = base_position + Vector2(0.0, drift)
+
+        if ambient_effects.has(kind):
+            var particles: CPUParticles2D = ambient_effects[kind]
+            particles.position = sprite.position + Vector2(0.0, 30.0 if kind == "Reactor" else 8.0)
 
 func iso(cell:Vector2i)->Vector2:
     return Vector2((cell.x-cell.y)*TILE_W*0.5,(cell.x+cell.y)*TILE_H*0.5)
