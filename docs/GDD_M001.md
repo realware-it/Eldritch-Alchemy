@@ -62,7 +62,7 @@ M001-B: idle economy, autosave and capped offline progress (implemented; runtime
 M001-C: three reagents, sequential refining and progressive unlocks (implemented; runtime validation pending).
 M001-D: three species, rarity rolls, species-specific traits and discovery rewards (implemented; runtime validation pending).
 M001-E: Bestiary, Collection, descriptive genetic traits and specimen fusion (implemented; runtime validation pending).
-M001-F: visual effects, audio, responsive mobile layout, balance, regression tests and stable vertical slice (in progress). The simulation clock advances in 5-second steps, shown by a framed occult-pink progress bar. Economy jobs still advance by elapsed seconds, preserving their intended durations. The presentation is being reorganized into a compact horizontal room viewport above the persistent lower interface. The three-room navigation is implemented in source: Reactor, Summon and Synth. Summon contains the Synthesis Chamber and its creature-creation controls; Synth contains the Essence Refinery and the dormant Summoner. Left/right touch swipes and room buttons navigate between rooms; Codex, DEV and audio controls sit below the tick bar. Room-specific backgrounds are wired to bg_reactor.png, bg_summon.png and bg_synthesis.png; Reactor and Summon machine artwork are assigned to their matching rooms. Runtime validation is pending.
+M001-F: visual effects, audio, responsive mobile layout, balance, regression tests and stable vertical slice (in progress). The simulation clock advances in 5-second steps, shown by a framed occult-pink progress bar. Economy jobs still advance by elapsed seconds, preserving their intended durations. The presentation is being reorganized into a compact horizontal room viewport above the persistent lower interface. The three-room navigation is implemented in source: Reactor, Summon and Synth. Summon contains the Summoner and all creature-creation controls; Synth contains only the Essence Refinery and reagent-refining controls. Left/right touch swipes and room buttons navigate between rooms; Codex, DEV and audio controls sit below the tick bar. Room-specific backgrounds are wired to bg_reactor.png, bg_summon.png and bg_synthesis.png; Reactor and Summon machine artwork are assigned to their matching rooms. Runtime validation is pending.
 
 ## Open validation
 Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis wait; rarity distribution; actual playtime; portrait UX; no claims of validated gameplay before Godot tests. At the current upgrade curve, a player who spends only on Reactor upgrades reaches level 10 in roughly 1.5 minutes before tick rounding; level 10 is therefore only a minimum acceptance check, not a meaningful long-term goal. Validate the combined upgrade-and-reagent path in a fresh run before changing the curve.
@@ -82,7 +82,7 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
 - Completion particle bursts at the Refinery and Synthesis Chamber, tinted to match the refined reagent or synthesized species.
 
 ### Visual improvements
-1. **Machine activity states — implemented:** Reactor has a continuous green activity glow; Refinery glows crimson while refining; Synthesis Chamber glows violet while synthesizing. Refinery and synthesis completion trigger a short colored flash. The Summoner remains dormant.
+1. **Machine activity states — implemented:** Reactor has a continuous green activity glow; Refinery glows crimson while refining; Synthesis Chamber glows violet while synthesizing. Refinery and synthesis completion trigger a short colored flash. The Summoner becomes active only while a creature synthesis is running.
 2. Refining feedback: reagent-colored particles and a small reagent icon/count animation.
 3. Synthesis sequence: pulsing chamber, rotating runes and a short specimen reveal animation with rarity-colored frame.
 - Every synthesis presents a specimen reveal card, including duplicate specimens; first discoveries retain their special Knowledge reward banner. Card frame and rarity text use Common/Uncommon/Rare/Legendary colors, with stronger presentation for Legendary.
@@ -102,3 +102,9 @@ Reactor cost curve versus ingredient throughput; refining bottleneck; synthesis 
   - Add a Chronal Calibration research branch: upgrades can shorten the 5-second simulation interval. Keep the tick clock and its progress indicator synchronized, and preserve real-time economy rates across production, refining and synthesis.
 
 Implementation rule: each milestone must remain playable; do not introduce combat, prestige, expeditions or extra currencies before the M001 vertical slice is validated.
+
+
+### Room responsibility correction — 2026-12-15
+- SUMMON: the Summoner machine owns the creature recipe list, specimen requirements, summon progress and synthesis completion effects.
+- SYNTH: the Synthesis Chamber owns only raw-essence refining, reagent inventory and refining progress. Creature recipes are not shown in this room.
+- Source and documentation updated; verify both machine panels and their effects in Godot after pulling.
