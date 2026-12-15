@@ -102,12 +102,12 @@ var dev_speed_multiplier: float = 1.0
 var dev_speed_button: Button
 var dev_reset_dialog: ConfirmationDialog
 var dev_mode_button: Button
-var machine_completion_flash: Dictionary = {"SynthesisChamber": 0.0}
+var machine_completion_flash: Dictionary = {"SynthesisChamber": 0.0, "Summoner": 0.0}
 # MACHINE POSITIONS: edit Vector2(x, y) to move each machine. X = left/right, Y = up/down.
 var machines := [
     {"id":"Reactor", "name":"Primordial Reactor", "position":Vector2(10, 50), "cell":Vector2i(0,0), "color":Color("398f6f"), "desc":"Generates Primordial Essence continuously."},
-    {"id":"SynthesisChamber", "name":"Synthesis Chamber", "position":Vector2(140, 205), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Consumes refined reagents and specimens to synthesize new life."},
-    {"id":"Summoner", "name":"Summoner", "position":Vector2(140, 0), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"Interprets the hidden properties of specimens and channels their eldritch essence."}
+    {"id":"SynthesisChamber", "name":"Synthesis Chamber", "position":Vector2(140, 205), "cell":Vector2i(3,-1), "color":Color("8556a3"), "desc":"Refines raw essences into the reagents required by the Summoner."},
+    {"id":"Summoner", "name":"Summoner", "position":Vector2(140, 0), "cell":Vector2i(5,1), "color":Color("b34d70"), "desc":"Summons creatures by combining refined reagents and, when required, selected specimens."}
 ]
 
 func _ready() -> void:
@@ -1000,7 +1000,7 @@ func _choose(id:String)->void:
     for control in refinery_controls:
         control.visible = id == "SynthesisChamber"
     for control in synthesis_controls:
-        control.visible = id == "SynthesisChamber"
+        control.visible = id == "Summoner"
     if id == "":
         title_label.text = "NO MACHINE SELECTED"
         info_label.text = "Tap a machine to inspect it."
@@ -1451,13 +1451,13 @@ func _run_game_tick() -> void:
             bestiary_panel.call("refresh")
 
     if was_synthesizing != "" and economy.synthesis_id == "" and economy.last_result != "":
-        machine_completion_flash["SynthesisChamber"] = 1.0
+        machine_completion_flash["Summoner"] = 1.0
         var synthesis_burst_color := Color("69d9c8")
         if was_synthesizing == "omm_raal":
             synthesis_burst_color = Color("b58bea")
         elif was_synthesizing == "thul_vess":
             synthesis_burst_color = Color("e47783")
-        world.call("play_completion_burst", "SynthesisChamber", synthesis_burst_color)
+        world.call("play_completion_burst", "Summoner", synthesis_burst_color)
         play_sfx("synthesis")
         if not economy.specimens.is_empty():
             _show_discovery(economy.specimens.back(), first_discovery)
@@ -1635,10 +1635,10 @@ func _refresh_machine_states() -> void:
         return
     world.call("set_machine_activity", "Reactor", true, Color("49e59a"), 0.0)
     world.call("set_reactor_life", true)
-    var chamber_active: bool = bool(str(economy.refining_id).length() > 0 or str(economy.synthesis_id).length() > 0)
-    var chamber_color := Color("d64b68") if economy.refining_id != "" else Color("b47ae8")
-    world.call("set_machine_activity", "SynthesisChamber", chamber_active, chamber_color, float(machine_completion_flash.get("SynthesisChamber", 0.0)))
-    world.call("set_machine_activity", "Summoner", false, Color("ff668f"), 0.0)
+    var refinery_active: bool = economy.refining_id != ""
+    world.call("set_machine_activity", "SynthesisChamber", refinery_active, Color("d64b68"), float(machine_completion_flash.get("SynthesisChamber", 0.0)))
+    var summoner_active: bool = economy.synthesis_id != ""
+    world.call("set_machine_activity", "Summoner", summoner_active, Color("b47ae8"), float(machine_completion_flash.get("Summoner", 0.0)))
 
 
 func _add_dev_tool_button(parent: Control, caption: String, action: Callable) -> Button:
