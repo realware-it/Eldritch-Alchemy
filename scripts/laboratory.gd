@@ -51,15 +51,6 @@ func play_completion_burst(kind: String, tint: Color) -> void:
     burst.scale_amount_min = 0.55
     burst.scale_amount_max = 1.45
     burst.color = tint
-    var process_material := ParticleProcessMaterial.new()
-    process_material.direction = Vector3(0.0, -1.0, 0.0)
-    process_material.spread = 180.0
-    process_material.gravity = Vector3(0.0, 24.0, 0.0)
-    process_material.initial_velocity_min = 48.0
-    process_material.initial_velocity_max = 118.0
-    process_material.scale_min = 0.55
-    process_material.scale_max = 1.45
-    burst.process_material = process_material
     burst.position = sprite_nodes[kind].position
     burst.z_index = 20
     add_child(burst)
@@ -107,17 +98,6 @@ func _make_ambient_particles(kind: String, sprite: Sprite2D) -> CPUParticles2D:
     particles.color = Color("75e8d0") if kind == "Reactor" else (Color("c49aff") if kind == "Summoner" else Color("b58bea"))
     particles.z_index = 8
 
-    var process_material := ParticleProcessMaterial.new()
-    process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-    process_material.emission_box_extents = Vector3(particles.emission_rect_extents.x, particles.emission_rect_extents.y, 1.0)
-    process_material.direction = Vector3(0.0, -1.0, 0.0)
-    process_material.spread = particles.spread
-    process_material.gravity = Vector3(0.0, -4.0, 0.0)
-    process_material.initial_velocity_min = particles.initial_velocity_min
-    process_material.initial_velocity_max = particles.initial_velocity_max
-    process_material.scale_min = particles.scale_amount_min
-    process_material.scale_max = particles.scale_amount_max
-    particles.process_material = process_material
     particles.position = sprite.position + Vector2(0.0, 30.0 if kind == "Reactor" else 8.0)
     add_child(particles)
     return particles
